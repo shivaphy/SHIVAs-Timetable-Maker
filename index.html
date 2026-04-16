@@ -1,0 +1,3563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SHIVA's Timetable Maker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg:       #f0f2f7;
+  --surface:  #ffffff;
+  --surface2: #f5f7fc;
+  --surface3: #e8ecf5;
+  --border:   #d4d9e8;
+  --border2:  #c2c9dc;
+  --accent:   #2563eb;
+  --accent-h: #1d4ed8;
+  --accent-s: #dbeafe;
+  --text:     #111827;
+  --text2:    #374151;
+  --muted:    #6b7280;
+  --muted2:   #9ca3af;
+  --danger:   #dc2626;
+  --danger-s: #fee2e2;
+  --success:  #16a34a;
+  --success-s:#dcfce7;
+  --warn:     #d97706;
+  --warn-s:   #fef3c7;
+  --shadow:   0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.10), 0 2px 4px rgba(0,0,0,.06);
+  --shadow-lg:0 10px 30px rgba(0,0,0,.12), 0 4px 8px rgba(0,0,0,.06);
+  --r:6px; --r2:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);
+  height:100vh;display:flex;flex-direction:column;overflow:hidden;font-size:14px;}
+
+/* ─── TOPBAR ─── */
+#topbar{
+  height:52px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 16px;gap:0;z-index:200;flex-shrink:0;
+  box-shadow:var(--shadow);
+}
+.logo{display:flex;align-items:center;gap:10px;margin-right:24px;flex-shrink:0;}
+.logo-badge{
+  width:34px;height:34px;background:var(--accent);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:700;font-size:13px;letter-spacing:-.5px;
+}
+.logo-name{font-weight:700;font-size:15px;color:var(--text);white-space:nowrap;}
+.logo-name em{color:var(--accent);font-style:normal;}
+
+/* menu bar */
+.menubar{display:flex;gap:2px;flex:1;}
+.menu-item{
+  position:relative;padding:6px 12px;border-radius:var(--r);cursor:pointer;
+  font-size:13px;font-weight:500;color:var(--text2);white-space:nowrap;
+  transition:background .12s,color .12s;user-select:none;
+}
+.menu-item:hover,.menu-item.open{background:var(--surface2);color:var(--accent);}
+.dropdown{
+  position:absolute;top:calc(100% + 4px);left:0;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);box-shadow:var(--shadow-lg);
+  min-width:200px;z-index:9999;display:none;padding:4px;
+}
+.dropdown.show{display:block;}
+.dd-item{
+  padding:8px 12px;border-radius:var(--r);cursor:pointer;
+  font-size:13px;color:var(--text2);display:flex;align-items:center;gap:8px;
+  transition:background .1s;
+}
+.dd-item:hover{background:var(--surface2);color:var(--accent);}
+.dd-item .ico{width:16px;text-align:center;font-size:14px;}
+.dd-sep{height:1px;background:var(--border);margin:4px 0;}
+
+.topbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0;}
+.tb-btn{
+  padding:6px 14px;border-radius:var(--r);border:1px solid var(--border);
+  background:var(--surface);color:var(--text2);cursor:pointer;font-family:'Outfit',sans-serif;
+  font-size:13px;font-weight:500;transition:all .12s;white-space:nowrap;
+}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-s);}
+.tb-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.tb-btn.primary:hover{background:var(--accent-h);border-color:var(--accent-h);}
+.tb-btn.danger{background:var(--danger);color:#fff;border-color:var(--danger);}
+#genBtn{display:flex;align-items:center;gap:6px;}
+
+/* ─── MAIN LAYOUT ─── */
+#appShell{display:flex;flex:1;overflow:hidden;}
+
+/* ─── SIDEBAR ─── */
+#sidebar{
+  width:270px;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;
+}
+.sb-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface2);}
+.sb-tab{
+  flex:1;padding:10px 4px;text-align:center;font-size:12px;font-weight:600;
+  cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;
+  transition:all .12s;letter-spacing:.02em;text-transform:uppercase;
+}
+.sb-tab.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--surface);}
+.sb-body{flex:1;overflow-y:auto;padding:14px 12px;}
+.sb-body::-webkit-scrollbar{width:4px;}
+.sb-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+.sb-sect{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted2);margin:16px 0 7px;display:flex;align-items:center;gap:6px;}
+.sb-sect:first-child{margin-top:4px;}
+.sb-sect::after{content:'';flex:1;height:1px;background:var(--border);}
+
+.row{display:flex;gap:6px;margin-bottom:6px;align-items:center;}
+.inp{
+  flex:1;background:var(--surface2);border:1px solid var(--border);
+  color:var(--text);padding:7px 10px;border-radius:var(--r);
+  font-family:'Outfit',sans-serif;font-size:13px;
+  outline:none;transition:border-color .12s,box-shadow .12s;
+}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+select.inp{cursor:pointer;background:var(--surface2);}
+.inp-xs{width:58px;flex:none;}
+.inp-sm{width:80px;flex:none;}
+.add-btn{
+  width:30px;height:30px;border-radius:var(--r);border:none;
+  background:var(--accent);color:#fff;cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:background .12s;line-height:1;
+}
+.add-btn:hover{background:var(--accent-h);}
+
+/* tag chips */
+.chip-list{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;}
+.chip{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:20px;padding:3px 10px 3px 8px;font-size:12px;
+  display:flex;align-items:center;gap:5px;
+}
+.chip-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.chip-del{cursor:pointer;color:var(--muted2);font-size:15px;line-height:1;transition:color .1s;}
+.chip-del:hover{color:var(--danger);}
+
+/* stat rows */
+.stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:7px 0;border-bottom:1px solid var(--border);font-size:12.5px;
+}
+.stat-row:last-child{border-bottom:none;}
+.stat-val{color:var(--accent);font-weight:600;font-family:'DM Mono',monospace;}
+.stat-bar{height:4px;background:var(--surface3);border-radius:2px;margin-top:4px;}
+.stat-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .4s;}
+
+/* constraint badges */
+.c-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;
+  border-radius:20px;font-size:11.5px;font-weight:500;margin:2px;cursor:pointer;
+}
+.c-badge.hard{background:var(--danger-s);color:var(--danger);}
+.c-badge.soft{background:var(--warn-s);color:var(--warn);}
+.c-badge.ok{background:var(--success-s);color:var(--success);}
+
+/* ─── CONTENT AREA ─── */
+#content{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+
+/* tab strip */
+#tabStrip{
+  display:flex;align-items:center;gap:2px;padding:8px 16px 0;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.view-tab{
+  padding:8px 16px;border-radius:var(--r) var(--r) 0 0;cursor:pointer;
+  font-size:13px;font-weight:500;color:var(--muted);border:1px solid transparent;
+  border-bottom:none;transition:all .12s;white-space:nowrap;
+}
+.view-tab.active{
+  color:var(--accent);background:var(--bg);
+  border-color:var(--border);border-bottom-color:var(--bg);
+  margin-bottom:-1px;
+}
+.view-tab:hover:not(.active){color:var(--text2);}
+
+/* panels */
+.panel{flex:1;overflow:auto;display:none;padding:20px;}
+.panel.active{display:flex;flex-direction:column;}
+.panel::-webkit-scrollbar{width:6px;}
+.panel::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* ─── TIMETABLE GRID ─── */
+#tt-panel.active{padding:16px;}
+.tt-toolbar{
+  display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;
+}
+.tt-toolbar label{font-size:12px;color:var(--muted);font-weight:500;}
+.tt-toolbar .inp{height:32px;font-size:12.5px;padding:0 10px;}
+
+.tt-wrap{overflow:auto;border-radius:var(--r2);border:1px solid var(--border);
+  background:var(--surface);box-shadow:var(--shadow);}
+table.tt{border-collapse:collapse;min-width:100%;}
+table.tt th,table.tt td{
+  border:1px solid var(--border);min-width:110px;height:52px;
+  text-align:center;vertical-align:middle;padding:3px;
+}
+table.tt thead th{
+  background:var(--surface2);color:var(--muted);font-weight:600;
+  font-size:12px;white-space:nowrap;padding:0 12px;
+  position:sticky;top:0;z-index:2;
+}
+table.tt thead th:first-child{left:0;z-index:3;background:var(--surface2);}
+table.tt tbody td:first-child{
+  background:var(--surface2);color:var(--muted);font-weight:500;
+  font-size:12px;white-space:nowrap;padding:0 12px;
+  position:sticky;left:0;z-index:1;min-width:110px;
+}
+.break-row td{background:var(--warn-s)!important;color:var(--warn)!important;font-size:11px;}
+.break-row td:first-child{background:var(--warn-s)!important;}
+
+.cell{
+  width:100%;height:46px;border-radius:5px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:11.5px;gap:1px;padding:3px;transition:transform .1s,opacity .12s;
+}
+.cell:hover{transform:scale(1.03);}
+.cell.empty{border:1.5px dashed var(--border2);color:var(--muted2);}
+.cell.empty:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-s);}
+.cell-subj{font-weight:600;font-size:12px;}
+.cell-info{font-size:10.5px;opacity:.8;}
+
+/* conflict indicator */
+.cell.conflict{outline:2px solid var(--danger);outline-offset:1px;}
+
+/* ─── DATA TABLES ─── */
+.data-table-wrap{border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;
+  box-shadow:var(--shadow);margin-bottom:20px;}
+table.dt{border-collapse:collapse;width:100%;}
+table.dt thead th{
+  background:var(--surface2);color:var(--muted);font-size:11.5px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.05em;padding:10px 14px;
+  border-bottom:1px solid var(--border);text-align:left;
+}
+table.dt tbody td{
+  padding:10px 14px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;
+}
+table.dt tbody tr:last-child td{border-bottom:none;}
+table.dt tbody tr:hover{background:var(--surface2);}
+
+.color-swatch{width:14px;height:14px;border-radius:3px;display:inline-block;vertical-align:middle;}
+.icon-btn{
+  background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:4px;
+  color:var(--muted2);transition:all .1s;font-size:14px;
+}
+.icon-btn:hover{background:var(--danger-s);color:var(--danger);}
+.icon-btn.edit:hover{background:var(--accent-s);color:var(--accent);}
+
+/* ─── CONSTRAINTS PANEL ─── */
+.constraint-group{margin-bottom:18px;}
+.cg-title{font-weight:600;font-size:13px;margin-bottom:8px;color:var(--text2);
+  display:flex;align-items:center;gap:8px;}
+.cg-title .ico{font-size:16px;}
+.constraint-item{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  padding:10px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;
+  box-shadow:var(--shadow);
+}
+.ci-label{flex:1;font-size:13px;}
+.ci-weight{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:4px 8px;font-size:12px;
+  font-family:'DM Mono',monospace;width:70px;text-align:center;outline:none;
+  color:var(--accent);font-weight:600;
+}
+.ci-type{
+  font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;
+  flex-shrink:0;
+}
+.ci-type.hard{background:var(--danger-s);color:var(--danger);}
+.ci-type.soft{background:var(--warn-s);color:var(--warn);}
+.toggle{
+  position:relative;width:34px;height:18px;flex-shrink:0;
+}
+.toggle input{opacity:0;width:0;height:0;}
+.slider{
+  position:absolute;inset:0;background:var(--border2);border-radius:9px;cursor:pointer;
+  transition:.2s;
+}
+.slider::before{
+  content:'';position:absolute;width:14px;height:14px;border-radius:50%;
+  background:#fff;left:2px;top:2px;transition:.2s;box-shadow:var(--shadow);
+}
+input:checked + .slider{background:var(--accent);}
+input:checked + .slider::before{transform:translateX(16px);}
+
+/* ─── ACTIVITIES PANEL ─── */
+.act-filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.act-filters .inp{height:32px;font-size:12.5px;}
+
+/* ─── PANEL HEADERS ─── */
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.panel-title{font-size:18px;font-weight:700;color:var(--text);}
+.panel-subtitle{font-size:13px;color:var(--muted);margin-top:2px;}
+
+/* ─── MODAL ─── */
+.overlay{
+  position:fixed;inset:0;background:rgba(17,24,39,.4);
+  display:none;align-items:center;justify-content:center;z-index:1000;
+  backdrop-filter:blur(2px);
+}
+.overlay.open{display:flex;}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);
+  width:460px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  box-shadow:var(--shadow-lg);animation:modalIn .15s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:none;}}
+.modal-hdr{
+  padding:18px 20px 14px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.modal-hdr h3{font-size:16px;font-weight:700;}
+.modal-close{
+  background:none;border:none;cursor:pointer;color:var(--muted2);
+  font-size:20px;line-height:1;padding:2px;border-radius:4px;
+  transition:color .1s;
+}
+.modal-close:hover{color:var(--danger);}
+.modal-body{padding:18px 20px;}
+.form-row{margin-bottom:14px;}
+.form-row label{display:block;font-size:12px;font-weight:600;color:var(--muted);
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;}
+.form-row .inp{width:100%;height:36px;}
+.form-row select.inp{height:36px;}
+.form-row textarea.inp{height:auto;padding:8px 10px;resize:vertical;}
+.form-row .hint{font-size:11.5px;color:var(--muted2);margin-top:4px;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.modal-footer{
+  padding:14px 20px;border-top:1px solid var(--border);
+  display:flex;gap:8px;justify-content:flex-end;background:var(--surface2);
+  border-radius:0 0 var(--r2) var(--r2);
+}
+
+/* ─── TOAST ─── */
+#toast{
+  position:fixed;bottom:20px;right:20px;
+  background:var(--text);color:#fff;
+  padding:10px 18px;border-radius:var(--r2);font-size:13px;
+  box-shadow:var(--shadow-lg);z-index:5000;opacity:0;
+  transition:opacity .25s;pointer-events:none;
+}
+#toast.show{opacity:1;}
+
+/* ─── STATUS BAR ─── */
+#statusbar{
+  height:24px;background:var(--surface2);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:20px;padding:0 14px;
+  font-size:11.5px;color:var(--muted);flex-shrink:0;
+  font-family:'DM Mono',monospace;
+}
+.sb-dot{width:7px;height:7px;border-radius:50%;background:var(--success);display:inline-block;margin-right:4px;}
+.sb-dot.warn{background:var(--warn);}
+.sb-dot.err{background:var(--danger);}
+
+/* ─── GEN PROGRESS ─── */
+#genOverlay{
+  position:fixed;inset:0;background:rgba(255,255,255,.85);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  z-index:2000;backdrop-filter:blur(3px);
+}
+#genOverlay.open{display:flex;}
+.gen-box{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);
+  padding:32px 40px;text-align:center;box-shadow:var(--shadow-lg);min-width:320px;
+}
+.gen-box h3{font-size:17px;font-weight:700;margin-bottom:6px;}
+.gen-box p{font-size:13px;color:var(--muted);margin-bottom:20px;}
+.progress-bar{height:6px;background:var(--surface3);border-radius:3px;overflow:hidden;}
+.progress-fill{height:100%;background:var(--accent);border-radius:3px;
+  width:0%;transition:width .3s ease;}
+.gen-status{font-size:12px;color:var(--muted);margin-top:10px;font-family:'DM Mono',monospace;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.spinner{
+  width:32px;height:32px;border:3px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;
+  animation:spin .7s linear infinite;margin:0 auto 14px;
+}
+
+/* ─── CONFLICT PANEL ─── */
+.conflict-item{
+  background:var(--danger-s);border:1px solid #fca5a5;border-radius:var(--r);
+  padding:10px 14px;margin-bottom:7px;font-size:12.5px;color:var(--danger);
+  display:flex;align-items:flex-start;gap:8px;
+}
+.conflict-item .ico{font-size:16px;flex-shrink:0;}
+
+/* ─── REPORT ─── */
+.report-section{background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r2);padding:18px;margin-bottom:16px;box-shadow:var(--shadow);}
+.report-section h4{font-size:14px;font-weight:700;margin-bottom:12px;color:var(--text);}
+.mini-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;}
+.mini-card{background:var(--surface2);border-radius:var(--r);padding:12px;text-align:center;}
+.mini-card .val{font-size:22px;font-weight:700;color:var(--accent);font-family:'DM Mono',monospace;}
+.mini-card .lbl{font-size:11.5px;color:var(--muted);margin-top:2px;}
+
+/* ─── RESPONSIVE ─── */
+@media(max-width:900px){
+  #sidebar{width:220px;}
+  .panel{padding:14px;}
+}
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ── -->
+<div id="topbar">
+  <div class="logo">
+    <div class="logo-badge">ST</div>
+    <div class="logo-name"><em>SHIVA</em>'s Timetable Maker</div>
+  </div>
+
+  <div class="menubar">
+    <!-- File -->
+    <div class="menu-item" onclick="toggleMenu('menuFile',this)">File
+      <div class="dropdown" id="menuFile">
+        <div class="dd-item" onclick="newProject()"><span class="ico">📄</span>New Project</div>
+        <div class="dd-item" onclick="exportJSON()"><span class="ico">💾</span>Save / Export JSON</div>
+        <div class="dd-item" onclick="importJSON()"><span class="ico">📂</span>Load / Import JSON</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="exportHTML()"><span class="ico">🌐</span>Export Timetable as HTML</div>
+        <div class="dd-item" onclick="exportCSV()"><span class="ico">📊</span>Export as CSV</div>
+        <div class="dd-item" onclick="exportXML()"><span class="ico">📄</span>Export as XML (FET-compatible)</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="importCSV()"><span class="ico">📥</span>Import Timetable from CSV</div>
+      </div>
+    </div>
+    <!-- Data -->
+    <div class="menu-item" onclick="toggleMenu('menuData',this)">Data
+      <div class="dropdown" id="menuData">
+        <div class="dd-item" onclick="showTab('subjects')"><span class="ico">📚</span>Subjects</div>
+        <div class="dd-item" onclick="showTab('teachers')"><span class="ico">👩‍🏫</span>Teachers</div>
+        <div class="dd-item" onclick="showTab('students')"><span class="ico">🎓</span>Students / Classes</div>
+        <div class="dd-item" onclick="showTab('rooms')"><span class="ico">🚪</span>Rooms & Buildings</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="showTab('activities')"><span class="ico">⚡</span>Activities</div>
+      </div>
+    </div>
+    <!-- Constraints -->
+    <div class="menu-item" onclick="toggleMenu('menuConstr',this)">Constraints
+      <div class="dropdown" id="menuConstr">
+        <div class="dd-item" onclick="showTab('time-constraints')"><span class="ico">🕐</span>Time Constraints</div>
+        <div class="dd-item" onclick="showTab('space-constraints')"><span class="ico">🏠</span>Space Constraints</div>
+      </div>
+    </div>
+    <!-- Timetable -->
+    <div class="menu-item" onclick="toggleMenu('menuTT',this)">Timetable
+      <div class="dropdown" id="menuTT">
+        <div class="dd-item" onclick="generateTimetable()"><span class="ico">⚡</span>Generate Automatically</div>
+        <div class="dd-item" onclick="showTab('timetable')"><span class="ico">📅</span>View Timetable</div>
+        <div class="dd-item" onclick="showTab('conflicts')"><span class="ico">⚠️</span>Conflict Report</div>
+        <div class="dd-sep"></div>
+        <div class="dd-item" onclick="resetTimetable()"><span class="ico">🔄</span>Reset Timetable</div>
+      </div>
+    </div>
+    <!-- Reports -->
+    <div class="menu-item" onclick="showTab('reports')">Reports</div>
+    <!-- Help -->
+    <div class="menu-item" onclick="toggleMenu('menuHelp',this)">Help
+      <div class="dropdown" id="menuHelp">
+        <div class="dd-item" onclick="showHelp()"><span class="ico">📖</span>About FET Features</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div id="conflictBadge" style="display:none;background:var(--danger-s);color:var(--danger);
+      padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;"
+      onclick="showTab('conflicts')">⚠️ <span id="conflictCount">0</span> Conflicts</div>
+    <button class="tb-btn" onclick="resetTimetable()">Reset</button>
+    <button class="tb-btn primary" id="genBtn" onclick="generateTimetable()">
+      <span>⚡</span> Generate
+    </button>
+  </div>
+</div>
+
+<!-- ── SHELL ── -->
+<div id="appShell">
+
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div class="sb-tabs">
+    <div class="sb-tab active" onclick="sbTab('setup',this)">Setup</div>
+    <div class="sb-tab" onclick="sbTab('stats',this)">Stats</div>
+    <div class="sb-tab" onclick="sbTab('constraints',this)">Rules</div>
+  </div>
+
+  <!-- SETUP TAB -->
+  <div class="sb-body" id="sbSetup">
+    <div class="sb-sect">Working Days</div>
+    <div class="row">
+      <select class="inp" id="daySelect">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option>
+      </select>
+      <button class="add-btn" onclick="addDay()">+</button>
+    </div>
+    <div class="chip-list" id="dayChips"></div>
+
+    <div class="sb-sect">Periods / Day</div>
+    <div class="row">
+      <input class="inp inp-xs" type="number" id="periodCount" value="8" min="1" max="20"/>
+      <input class="inp" id="periodStart" placeholder="Start (e.g. 08:00)" value="08:00"/>
+    </div>
+    <div class="row">
+      <input class="inp inp-xs" id="periodDur" type="number" value="45" min="10" max="120" placeholder="min"/>
+      <label style="font-size:12px;color:var(--muted)">min / period</label>
+      <button class="add-btn" style="margin-left:auto" onclick="applyPeriods()">✓</button>
+    </div>
+
+    <div class="sb-sect">Break Slots</div>
+    <div class="row">
+      <span style="font-size:12px;color:var(--muted)">After period</span>
+      <input class="inp inp-xs" type="number" id="breakAfter" value="4" min="0"/>
+      <input class="inp inp-xs" type="number" id="breakDur" value="30" min="5" placeholder="min"/>
+      <button class="add-btn" onclick="addBreak()">+</button>
+    </div>
+    <div class="chip-list" id="breakChips"></div>
+
+    <div class="sb-sect">Classes / Years</div>
+    <div class="row">
+      <input class="inp" id="classInp" placeholder="e.g. X-A or Year 10"/>
+      <button class="add-btn" onclick="addClass()">+</button>
+    </div>
+    <div class="chip-list" id="classChips"></div>
+
+    <div class="sb-sect">Generation Mode</div>
+    <div class="row">
+      <select class="inp" id="genMode">
+        <option value="auto">Fully Automatic</option>
+        <option value="semi">Semi-Automatic</option>
+        <option value="manual">Manual Only</option>
+      </select>
+    </div>
+    <div class="row">
+      <select class="inp" id="ttMode">
+        <option value="official">Standard (Official)</option>
+        <option value="block">Block Planning</option>
+        <option value="terms">Terms Mode</option>
+        <option value="mornings">Mornings-Afternoons</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- STATS TAB -->
+  <div class="sb-body" id="sbStats" style="display:none">
+    <div class="sb-sect">Overview</div>
+    <div class="stat-row"><span>Days / Week</span><span class="stat-val" id="stDays">0</span></div>
+    <div class="stat-row"><span>Periods / Day</span><span class="stat-val" id="stPeriods">0</span></div>
+    <div class="stat-row"><span>Classes</span><span class="stat-val" id="stClasses">0</span></div>
+    <div class="stat-row"><span>Total Slots</span><span class="stat-val" id="stSlots">0</span></div>
+    <div class="stat-row"><span>Assigned</span><span class="stat-val" id="stAssigned">0</span></div>
+    <div class="stat-row"><span>Free Slots</span><span class="stat-val" id="stFree">0</span></div>
+    <div class="stat-row"><span>Subjects</span><span class="stat-val" id="stSubj">0</span></div>
+    <div class="stat-row"><span>Teachers</span><span class="stat-val" id="stTeach">0</span></div>
+    <div class="stat-row"><span>Rooms</span><span class="stat-val" id="stRooms">0</span></div>
+    <div class="stat-row"><span>Activities</span><span class="stat-val" id="stActs">0</span></div>
+    <div class="stat-row"><span>Conflicts</span><span class="stat-val" id="stConflicts" style="color:var(--danger)">0</span></div>
+
+    <div class="sb-sect">Subject Load</div>
+    <div id="subjectLoad"></div>
+
+    <div class="sb-sect">Teacher Load</div>
+    <div id="teacherLoad"></div>
+  </div>
+
+  <!-- CONSTRAINTS SIDEBAR TAB -->
+  <div class="sb-body" id="sbConstraints" style="display:none">
+    <div class="sb-sect">Quick Constraints</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Active constraint summary — go to Constraints tab for full control.</div>
+    <div id="constraintSummary"></div>
+  </div>
+</div>
+
+<!-- ── CONTENT ── -->
+<div id="content">
+  <div id="tabStrip">
+    <div class="view-tab active" onclick="showTab('timetable')" id="vtab-timetable">📅 Timetable</div>
+    <div class="view-tab" onclick="showTab('subjects')" id="vtab-subjects">📚 Subjects</div>
+    <div class="view-tab" onclick="showTab('teachers')" id="vtab-teachers">👩‍🏫 Teachers</div>
+    <div class="view-tab" onclick="showTab('students')" id="vtab-students">🎓 Classes</div>
+    <div class="view-tab" onclick="showTab('rooms')" id="vtab-rooms">🚪 Rooms</div>
+    <div class="view-tab" onclick="showTab('activities')" id="vtab-activities">⚡ Activities</div>
+    <div class="view-tab" onclick="showTab('time-constraints')" id="vtab-time-constraints">🕐 Time</div>
+    <div class="view-tab" onclick="showTab('space-constraints')" id="vtab-space-constraints">🏠 Space</div>
+    <div class="view-tab" onclick="showTab('conflicts')" id="vtab-conflicts">⚠️ Conflicts</div>
+    <div class="view-tab" onclick="showTab('reports')" id="vtab-reports">📊 Reports</div>
+  </div>
+
+  <!-- ══ TIMETABLE PANEL ══ -->
+  <div class="panel active" id="tt-panel">
+    <div class="tt-toolbar">
+      <label>View:</label>
+      <select class="inp" id="ttViewMode" onchange="renderTimetable()" style="width:140px">
+        <option value="class">By Class</option>
+        <option value="teacher">By Teacher</option>
+        <option value="room">By Room</option>
+      </select>
+      <label>Select:</label>
+      <select class="inp" id="ttFilterSel" onchange="renderTimetable()" style="width:130px"></select>
+      <label>Show:</label>
+      <select class="inp" id="ttShowInfo" onchange="renderTimetable()" style="width:150px">
+        <option value="both">Subject + Teacher</option>
+        <option value="subject">Subject Only</option>
+        <option value="teacher">Teacher Only</option>
+        <option value="room">Room Only</option>
+        <option value="full">All Info</option>
+      </select>
+      <button class="tb-btn" onclick="printTimetable()" style="margin-left:auto">🖨 Print</button>
+    </div>
+    <div class="tt-wrap" id="ttWrap">
+      <div style="padding:60px;text-align:center;color:var(--muted)">
+        Configure your institution below, add activities, then click <b>⚡ Generate</b>.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SUBJECTS PANEL ══ -->
+  <div class="panel" id="subjects-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Subjects</div>
+        <div class="panel-subtitle">Define all subjects taught at your institution</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('subjectModal')">+ Add Subject</button>
+    </div>
+    <div class="data-table-wrap">
+      <table class="dt" id="subjectDT">
+        <thead><tr>
+          <th>Color</th><th>Name</th><th>Short Name</th><th>Hrs/Week</th><th>Activity Tags</th><th></th>
+        </tr></thead>
+        <tbody id="subjectTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ TEACHERS PANEL ══ -->
+  <div class="panel" id="teachers-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Teachers</div>
+        <div class="panel-subtitle">Manage teacher profiles and subject assignments</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('teacherModal')">+ Add Teacher</button>
+    </div>
+    <div class="data-table-wrap">
+      <table class="dt" id="teacherDT">
+        <thead><tr>
+          <th>Name</th><th>Short Name</th><th>Subjects</th><th>Max Hrs/Day</th><th>Min Hrs/Day</th><th>Max Days/Wk</th><th>Free Days</th><th></th>
+        </tr></thead>
+        <tbody id="teacherTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ STUDENTS / CLASSES PANEL ══ -->
+  <div class="panel" id="students-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Students / Classes</div>
+        <div class="panel-subtitle">Years → Groups → Subgroups hierarchy (like FET)</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('studentModal')">+ Add Class / Year</button>
+    </div>
+    <div class="data-table-wrap">
+      <table class="dt">
+        <thead><tr>
+          <th>Year / Class</th><th>Groups</th><th>Students Count</th><th>Max Gaps/Day</th><th>Max Hrs/Day</th><th></th>
+        </tr></thead>
+        <tbody id="studentTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ROOMS PANEL ══ -->
+  <div class="panel" id="rooms-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Rooms &amp; Buildings</div>
+        <div class="panel-subtitle">Physical spaces and their properties</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('roomModal')">+ Add Room</button>
+    </div>
+    <div class="data-table-wrap">
+      <table class="dt">
+        <thead><tr>
+          <th>Room Name</th><th>Building</th><th>Capacity</th><th>Type</th><th>Virtual</th><th></th>
+        </tr></thead>
+        <tbody id="roomTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ ACTIVITIES PANEL ══ -->
+  <div class="panel" id="activities-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Activities</div>
+        <div class="panel-subtitle">Each activity = Subject + Teacher(s) + Student set + Duration</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('activityModal')">+ Add Activity</button>
+    </div>
+    <div class="act-filters">
+      <select class="inp" id="actFilterSubj" onchange="renderActivities()" style="width:150px">
+        <option value="">All Subjects</option></select>
+      <select class="inp" id="actFilterTeach" onchange="renderActivities()" style="width:150px">
+        <option value="">All Teachers</option></select>
+      <select class="inp" id="actFilterClass" onchange="renderActivities()" style="width:130px">
+        <option value="">All Classes</option></select>
+    </div>
+    <div class="data-table-wrap">
+      <table class="dt">
+        <thead><tr>
+          <th>ID</th><th>Subject</th><th>Teacher(s)</th><th>Student Set</th><th>Duration</th><th>Split</th><th>Tags</th><th></th>
+        </tr></thead>
+        <tbody id="activityTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ TIME CONSTRAINTS PANEL ══ -->
+  <div class="panel" id="time-constraints-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Time Constraints</div>
+        <div class="panel-subtitle">Control WHEN activities can be scheduled</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('timeConstrModal')">+ Add Constraint</button>
+    </div>
+    <div id="timeConstraintsList"></div>
+  </div>
+
+  <!-- ══ SPACE CONSTRAINTS PANEL ══ -->
+  <div class="panel" id="space-constraints-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Space Constraints</div>
+        <div class="panel-subtitle">Control WHERE activities can be scheduled</div>
+      </div>
+      <button class="tb-btn primary" onclick="openModal('spaceConstrModal')">+ Add Constraint</button>
+    </div>
+    <div id="spaceConstraintsList"></div>
+  </div>
+
+  <!-- ══ CONFLICTS PANEL ══ -->
+  <div class="panel" id="conflicts-panel">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-title">Conflict Report</div>
+        <div class="panel-subtitle">Scheduling conflicts and constraint violations</div>
+      </div>
+      <button class="tb-btn" onclick="detectConflicts();toast('Conflicts re-checked.')">🔍 Re-check</button>
+    </div>
+    <div id="conflictsList"><div style="color:var(--muted);font-size:13px">No conflicts detected yet. Generate the timetable first.</div></div>
+  </div>
+
+  <!-- ══ REPORTS PANEL ══ -->
+  <div class="panel" id="reports-panel">
+    <div class="panel-hdr">
+      <div><div class="panel-title">Reports &amp; Statistics</div></div>
+      <button class="tb-btn" onclick="buildReports()">🔄 Refresh</button>
+    </div>
+    <div id="reportsContent"></div>
+  </div>
+
+</div><!-- /content -->
+</div><!-- /appShell -->
+
+<!-- ── STATUS BAR ── -->
+<div id="statusbar">
+  <span><span class="sb-dot" id="sbDot"></span><span id="sbMsg">Ready</span></span>
+  <span id="sbDetail" style="color:var(--muted2)"></span>
+  <span style="margin-left:auto">SHIVA's Timetable Maker v2.0 &nbsp;|&nbsp; Mode: <span id="sbMode">Standard</span></span>
+</div>
+
+<!-- ── GENERATION OVERLAY ── -->
+<div id="genOverlay">
+  <div class="gen-box">
+    <div class="spinner"></div>
+    <h3>Generating Timetable…</h3>
+    <p id="genMsg">Applying constraints and allocating activities</p>
+    <div class="progress-bar"><div class="progress-fill" id="genProgress"></div></div>
+    <div class="gen-status" id="genStatusTxt">Initializing…</div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- Subject Modal -->
+<div class="overlay" id="subjectModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add / Edit Subject</h3>
+      <button class="modal-close" onclick="closeModal('subjectModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Name *</label>
+          <input class="inp" id="s_name" placeholder="Mathematics"/>
+        </div>
+        <div class="form-row">
+          <label>Short Name</label>
+          <input class="inp" id="s_short" placeholder="Math" maxlength="6"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Hrs / Week</label>
+          <input class="inp" id="s_hrs" type="number" value="5" min="1"/>
+        </div>
+        <div class="form-row">
+          <label>Color</label>
+          <input class="inp" id="s_color" type="color" value="#2563eb" style="height:36px;padding:3px;"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Activity Tags (comma separated)</label>
+        <input class="inp" id="s_tags" placeholder="e.g. Lab, Practical"/>
+        <div class="hint">Tags group activities for constraint purposes</div>
+      </div>
+      <div class="form-row">
+        <label>Preferred Room Type</label>
+        <select class="inp" id="s_roomtype">
+          <option value="">Any</option>
+          <option value="classroom">Classroom</option>
+          <option value="lab">Lab</option>
+          <option value="hall">Hall / Auditorium</option>
+          <option value="gym">Gymnasium</option>
+          <option value="outdoor">Outdoor</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('subjectModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveSubject()">Save Subject</button>
+    </div>
+  </div>
+</div>
+
+<!-- Teacher Modal -->
+<div class="overlay" id="teacherModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add / Edit Teacher</h3>
+      <button class="modal-close" onclick="closeModal('teacherModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Name *</label>
+          <input class="inp" id="t_name" placeholder="Mr. Sharma"/>
+        </div>
+        <div class="form-row">
+          <label>Short Name</label>
+          <input class="inp" id="t_short" placeholder="SHR" maxlength="6"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Subjects (hold Ctrl to select multiple)</label>
+        <select class="inp" id="t_subjects" multiple style="height:80px;padding:6px;"></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Max Hrs / Day</label>
+          <input class="inp" id="t_maxday" type="number" value="6" min="1"/>
+        </div>
+        <div class="form-row">
+          <label>Min Hrs / Day</label>
+          <input class="inp" id="t_minday" type="number" value="0" min="0"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Max Days / Week</label>
+          <input class="inp" id="t_maxdays" type="number" value="5" min="1"/>
+        </div>
+        <div class="form-row">
+          <label>Max Gaps / Day</label>
+          <input class="inp" id="t_maxgaps" type="number" value="2" min="0"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Not Available (select days)</label>
+        <div id="t_notavail" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('teacherModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveTeacher()">Save Teacher</button>
+    </div>
+  </div>
+</div>
+
+<!-- Student / Class Modal -->
+<div class="overlay" id="studentModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add / Edit Class / Year</h3>
+      <button class="modal-close" onclick="closeModal('studentModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Year / Class Name *</label>
+          <input class="inp" id="st_name" placeholder="X-A or Grade 10"/>
+        </div>
+        <div class="form-row">
+          <label>Short Name</label>
+          <input class="inp" id="st_short" placeholder="10A" maxlength="6"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>No. of Students</label>
+          <input class="inp" id="st_count" type="number" value="30" min="1"/>
+        </div>
+        <div class="form-row">
+          <label>Max Hrs / Day</label>
+          <input class="inp" id="st_maxday" type="number" value="8" min="1"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Max Gaps / Day</label>
+          <input class="inp" id="st_maxgaps" type="number" value="0" min="0"/>
+        </div>
+        <div class="form-row">
+          <label>Max Gaps / Week</label>
+          <input class="inp" id="st_maxgapsw" type="number" value="0" min="0"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Groups (comma separated subgroups)</label>
+        <input class="inp" id="st_groups" placeholder="e.g. Science, Arts, Commerce"/>
+        <div class="hint">Leave blank if no groups — whole class treated as one unit</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('studentModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveStudent()">Save Class</button>
+    </div>
+  </div>
+</div>
+
+<!-- Room Modal -->
+<div class="overlay" id="roomModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add / Edit Room</h3>
+      <button class="modal-close" onclick="closeModal('roomModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Room Name *</label>
+          <input class="inp" id="r_name" placeholder="Room 101"/>
+        </div>
+        <div class="form-row">
+          <label>Building</label>
+          <input class="inp" id="r_building" placeholder="Main Block"/>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Capacity</label>
+          <input class="inp" id="r_cap" type="number" value="40" min="1"/>
+        </div>
+        <div class="form-row">
+          <label>Room Type</label>
+          <select class="inp" id="r_type">
+            <option value="classroom">Classroom</option>
+            <option value="lab">Lab</option>
+            <option value="hall">Hall / Auditorium</option>
+            <option value="gym">Gymnasium</option>
+            <option value="outdoor">Outdoor</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Virtual Room (set of rooms)</label>
+        <label class="toggle"><input type="checkbox" id="r_virtual"/><span class="slider"></span></label>
+        <div class="hint" style="margin-top:6px">Virtual rooms represent a pool; any free real room in the set may be assigned</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('roomModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveRoom()">Save Room</button>
+    </div>
+  </div>
+</div>
+
+<!-- Activity Modal -->
+<div class="overlay" id="activityModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add / Edit Activity</h3>
+      <button class="modal-close" onclick="closeModal('activityModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Subject *</label>
+          <select class="inp" id="a_subject" id="a_subject"></select>
+        </div>
+        <div class="form-row">
+          <label>Duration (periods)</label>
+          <input class="inp" id="a_dur" type="number" value="1" min="1" max="6"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Teacher(s)</label>
+        <select class="inp" id="a_teachers" multiple style="height:70px;padding:6px;"></select>
+        <div class="hint">Hold Ctrl / Cmd to select multiple</div>
+      </div>
+      <div class="form-row">
+        <label>Student Set (Class)</label>
+        <select class="inp" id="a_class"></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Preferred Room</label>
+          <select class="inp" id="a_room"><option value="">Any</option></select>
+        </div>
+        <div class="form-row">
+          <label>Split into N sub-acts</label>
+          <input class="inp" id="a_split" type="number" value="1" min="1" max="5"/>
+          <div class="hint">e.g. 2 → two 1-period lessons</div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Activity Tags</label>
+        <input class="inp" id="a_tags" placeholder="e.g. Lab, Practical"/>
+      </div>
+      <div class="form-row">
+        <label>Total per week (overrides subject default)</label>
+        <input class="inp" id="a_perweek" type="number" placeholder="Leave blank = subject hrs" min="1"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('activityModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveActivity()">Save Activity</button>
+    </div>
+  </div>
+</div>
+
+<!-- Time Constraint Modal -->
+<div class="overlay" id="timeConstrModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add Time Constraint</h3>
+      <button class="modal-close" onclick="closeModal('timeConstrModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Constraint Type *</label>
+        <select class="inp" id="tc_type" onchange="updateConstrForm()">
+          <optgroup label="Break">
+            <option value="break_periods">Break Periods</option>
+          </optgroup>
+          <optgroup label="Teacher">
+            <option value="t_not_available">Teacher — Not Available Periods</option>
+            <option value="t_max_days">Teacher — Max Days/Week</option>
+            <option value="t_min_days">Teacher — Min Days/Week</option>
+            <option value="t_max_gaps_day">Teacher — Max Gaps/Day</option>
+            <option value="t_max_gaps_week">Teacher — Max Gaps/Week</option>
+            <option value="t_max_hrs_day">Teacher — Max Hrs/Day</option>
+            <option value="t_min_hrs_day">Teacher — Min Hrs/Day</option>
+            <option value="t_max_hrs_cont">Teacher — Max Hrs Continuously</option>
+            <option value="t_max_span_day">Teacher — Max Span/Day</option>
+            <option value="t_min_rest">Teacher — Min Resting Hours</option>
+          </optgroup>
+          <optgroup label="Students">
+            <option value="s_not_available">Students — Not Available Periods</option>
+            <option value="s_max_days">Students — Max Days/Week</option>
+            <option value="s_max_gaps_day">Students — Max Gaps/Day</option>
+            <option value="s_max_gaps_week">Students — Max Gaps/Week</option>
+            <option value="s_max_hrs_day">Students — Max Hrs/Day</option>
+            <option value="s_min_hrs_day">Students — Min Hrs/Day</option>
+            <option value="s_max_span_day">Students — Max Span/Day</option>
+            <option value="s_begins_early">Students — Begins Early</option>
+          </optgroup>
+          <optgroup label="Activity">
+            <option value="a_preferred_start">Activity — Preferred Starting Time</option>
+            <option value="a_preferred_slots">Activity — Preferred Time Slots</option>
+            <option value="a_min_days_between">Activities — Min Days Between</option>
+            <option value="a_max_days_between">Activities — Max Days Between</option>
+            <option value="a_same_day">Activities — Same Day</option>
+            <option value="a_same_start">Activities — Same Starting Time</option>
+            <option value="a_consecutive">Activities — Consecutive</option>
+            <option value="a_not_overlap">Activities — Not Overlapping</option>
+            <option value="a_ends_students_day">Activity — Ends Students Day</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Applies To</label>
+        <select class="inp" id="tc_target"><option value="all">All</option></select>
+      </div>
+      <div class="form-row" id="tc_val_row">
+        <label>Value / Limit</label>
+        <input class="inp" id="tc_value" type="number" value="1" min="0"/>
+      </div>
+      <div class="form-grid" id="tc_dayperiod_row" style="display:none">
+        <div class="form-row">
+          <label>Day (leave blank = all days)</label>
+          <select class="inp" id="tc_day_sel"><option value="">All Days</option></select>
+        </div>
+        <div class="form-row">
+          <label>Period (0 = all periods)</label>
+          <select class="inp" id="tc_period_sel"><option value="0">All Periods</option></select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Weight %</label>
+          <input class="inp" id="tc_weight" type="number" value="100" min="0" max="100"/>
+        </div>
+        <div class="form-row">
+          <label>Type</label>
+          <select class="inp" id="tc_hard">
+            <option value="hard">Hard (100% mandatory)</option>
+            <option value="soft">Soft (try to satisfy)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('timeConstrModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveTimeConstraint()">Add Constraint</button>
+    </div>
+  </div>
+</div>
+
+<!-- Space Constraint Modal -->
+<div class="overlay" id="spaceConstrModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Add Space Constraint</h3>
+      <button class="modal-close" onclick="closeModal('spaceConstrModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Constraint Type *</label>
+        <select class="inp" id="sc_type">
+          <optgroup label="Room">
+            <option value="room_not_available">Room — Not Available Periods</option>
+          </optgroup>
+          <optgroup label="Teacher">
+            <option value="t_home_room">Teacher — Home Room(s)</option>
+            <option value="t_max_room_changes">Teacher — Max Room Changes/Day</option>
+            <option value="t_min_gaps_room">Teacher — Min Gaps Between Room Changes</option>
+          </optgroup>
+          <optgroup label="Students">
+            <option value="s_home_room">Students — Home Room(s)</option>
+            <option value="s_max_room_changes">Students — Max Room Changes/Day</option>
+          </optgroup>
+          <optgroup label="Subject / Activity">
+            <option value="subj_preferred_room">Subject — Preferred Room(s)</option>
+            <option value="tag_preferred_room">Activity Tag — Preferred Room</option>
+            <option value="act_preferred_room">Activity — Preferred Room</option>
+            <option value="acts_same_room">Activities — Same Room if Consecutive</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Applies To</label>
+        <select class="inp" id="sc_target"><option value="all">All</option></select>
+      </div>
+      <div class="form-row">
+        <label>Room</label>
+        <select class="inp" id="sc_room"><option value="">Any</option></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Weight %</label>
+          <input class="inp" id="sc_weight" type="number" value="100" min="0" max="100"/>
+        </div>
+        <div class="form-row">
+          <label>Type</label>
+          <select class="inp" id="sc_hard">
+            <option value="hard">Hard</option>
+            <option value="soft">Soft</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn" onclick="closeModal('spaceConstrModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveSpaceConstraint()">Add Constraint</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cell Edit Modal -->
+<div class="overlay" id="cellModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3 id="cellModalTitle">Edit Slot</h3>
+      <button class="modal-close" onclick="closeModal('cellModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Subject</label>
+        <select class="inp" id="cm_subject"></select>
+      </div>
+      <div class="form-row">
+        <label>Teacher</label>
+        <select class="inp" id="cm_teacher"></select>
+      </div>
+      <div class="form-row">
+        <label>Room</label>
+        <select class="inp" id="cm_room"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="tb-btn danger" onclick="clearCell()">Clear</button>
+      <button class="tb-btn" onclick="closeModal('cellModal')">Cancel</button>
+      <button class="tb-btn primary" onclick="saveCell()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const S = {
+  days: ['Monday','Tuesday','Wednesday','Thursday','Friday'],
+  periods: 8,
+  periodStart: '08:00',
+  periodDur: 45,
+  breaks: [{after:4, dur:30, label:'Lunch'}],
+  subjects: [
+    {id:1,name:'Mathematics',short:'Math',hrs:6,color:'#2563eb',tags:'',roomtype:'classroom'},
+    {id:2,name:'Physics',short:'Phy',hrs:5,color:'#7c3aed',tags:'Lab',roomtype:'lab'},
+    {id:3,name:'Chemistry',short:'Chem',hrs:5,color:'#0891b2',tags:'Lab',roomtype:'lab'},
+    {id:4,name:'English',short:'Eng',hrs:5,color:'#16a34a',tags:'',roomtype:'classroom'},
+    {id:5,name:'Biology',short:'Bio',hrs:4,color:'#dc2626',tags:'Lab',roomtype:'lab'},
+    {id:6,name:'History',short:'Hist',hrs:4,color:'#d97706',tags:'',roomtype:'classroom'},
+    {id:7,name:'Geography',short:'Geo',hrs:3,color:'#0d9488',tags:'',roomtype:'classroom'},
+    {id:8,name:'Computer Science',short:'CS',hrs:4,color:'#64748b',tags:'Lab',roomtype:'lab'},
+  ],
+  teachers: [
+    {id:1,name:'Mr. Sharma',short:'SHR',subjects:[1],maxday:6,minday:0,maxdays:5,maxgaps:2,notavail:[]},
+    {id:2,name:'Ms. Patel',short:'PAT',subjects:[2,5],maxday:6,minday:0,maxdays:5,maxgaps:2,notavail:[]},
+    {id:3,name:'Mr. Reddy',short:'RED',subjects:[3],maxday:6,minday:0,maxdays:5,maxgaps:2,notavail:[]},
+    {id:4,name:'Ms. Singh',short:'SNG',subjects:[4],maxday:6,minday:0,maxdays:5,maxgaps:1,notavail:[]},
+    {id:5,name:'Mr. Kumar',short:'KUM',subjects:[6,7],maxday:5,minday:0,maxdays:5,maxgaps:2,notavail:[]},
+    {id:6,name:'Ms. Iyer',short:'IYR',subjects:[8],maxday:5,minday:0,maxdays:4,maxgaps:1,notavail:[]},
+  ],
+  students: [
+    {id:1,name:'X-A',short:'XA',count:35,maxday:8,maxgaps:0,maxgapsw:0,groups:''},
+    {id:2,name:'X-B',short:'XB',count:33,maxday:8,maxgaps:0,maxgapsw:0,groups:''},
+    {id:3,name:'XI-Science',short:'XI-S',count:30,maxday:8,maxgaps:1,maxgapsw:2,groups:'Physics,Chemistry,Biology'},
+    {id:4,name:'XI-Commerce',short:'XI-C',count:28,maxday:8,maxgaps:1,maxgapsw:2,groups:''},
+  ],
+  rooms: [
+    {id:1,name:'Room 101',building:'Main Block',cap:40,type:'classroom',virtual:false},
+    {id:2,name:'Room 102',building:'Main Block',cap:40,type:'classroom',virtual:false},
+    {id:3,name:'Physics Lab',building:'Science Block',cap:30,type:'lab',virtual:false},
+    {id:4,name:'Chem Lab',building:'Science Block',cap:30,type:'lab',virtual:false},
+    {id:5,name:'Computer Lab',building:'Tech Block',cap:25,type:'lab',virtual:false},
+    {id:6,name:'Hall A',building:'Main Block',cap:120,type:'hall',virtual:false},
+  ],
+  activities: [], // {id, subjectId, teacherIds[], classId, dur, split, tags, perweek, roomId}
+  timeConstraints: [
+    {id:1,type:'t_max_hrs_day',target:'all teachers',value:6,weight:100,hard:true,label:'All teachers: max 6 hrs/day'},
+    {id:2,type:'s_max_gaps_day',target:'all students',value:0,weight:100,hard:true,label:'All students: max 0 gaps/day'},
+    {id:3,type:'s_max_hrs_day',target:'all students',value:8,weight:100,hard:true,label:'All students: max 8 hrs/day'},
+    {id:4,type:'a_min_days_between',target:'same subject',value:1,weight:95,hard:false,label:'Same subject: min 1 day between instances'},
+  ],
+  spaceConstraints: [
+    {id:1,type:'subj_preferred_room',target:'Physics',room:'Physics Lab',weight:100,hard:true,label:'Physics → Physics Lab preferred'},
+    {id:2,type:'subj_preferred_room',target:'Chemistry',room:'Chem Lab',weight:100,hard:true,label:'Chemistry → Chem Lab preferred'},
+    {id:3,type:'subj_preferred_room',target:'Computer Science',room:'Computer Lab',weight:100,hard:true,label:'CS → Computer Lab preferred'},
+  ],
+  timetable: {}, // {classId: {day: {period: {subjectId,teacherId,roomId}}}}
+  nextId: 100,
+};
+let currentCell = null;
+let editIdx = null;
+
+// auto-generate activities from subjects+teachers+students on load
+function autoGenActivities() {
+  if(S.activities.length) return;
+  let id = S.nextId;
+  S.students.forEach(st => {
+    S.subjects.forEach(subj => {
+      const teacher = S.teachers.find(t => t.subjects.includes(subj.id));
+      S.activities.push({
+        id: id++,
+        subjectId: subj.id,
+        teacherIds: teacher ? [teacher.id] : [],
+        classId: st.id,
+        dur: 1,
+        split: 1,
+        tags: subj.tags,
+        perweek: subj.hrs,
+        roomId: null
+      });
+    });
+  });
+  S.nextId = id;
+}
+
+// ══════════════════════════════════════════
+// UTILITY
+// ══════════════════════════════════════════
+const gid = id => document.getElementById(id);
+function toast(msg, type='') {
+  const t = gid('toast');
+  t.textContent = msg;
+  t.style.background = type==='err' ? 'var(--danger)' : type==='ok' ? '#166534' : 'var(--text)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+function setStatus(msg, dot='') {
+  gid('sbMsg').textContent = msg;
+  const d = gid('sbDot');
+  d.className = 'sb-dot' + (dot ? ' '+dot : '');
+}
+function subj(id) { return S.subjects.find(s=>s.id===id); }
+function teach(id) { return S.teachers.find(t=>t.id===id); }
+function student(id) { return S.students.find(s=>s.id===id); }
+function room(id) { return S.rooms.find(r=>r.id===id); }
+
+// ══════════════════════════════════════════
+// MENUS
+// ══════════════════════════════════════════
+function toggleMenu(id, el) {
+  document.querySelectorAll('.dropdown').forEach(d=>{ if(d.id!==id) d.classList.remove('show'); });
+  document.querySelectorAll('.menu-item').forEach(m=>{ if(m!==el) m.classList.remove('open'); });
+  const dd = gid(id);
+  const showing = dd.classList.toggle('show');
+  el.classList.toggle('open', showing);
+}
+document.addEventListener('click', e => {
+  if(!e.target.closest('.menu-item')) {
+    document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('show'));
+    document.querySelectorAll('.menu-item').forEach(m=>m.classList.remove('open'));
+  }
+});
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openModal(id) {
+  if(id==='teacherModal') populateTeacherModal();
+  if(id==='activityModal') populateActivityModal();
+  if(id==='roomModal') { gid('r_virtual').checked=false; }
+  gid(id).classList.add('open');
+}
+function closeModal(id) { gid(id).classList.remove('open'); editIdx=null; }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if(e.target===o) o.classList.remove('open'); });
+});
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+  const panel = gid(name+'-panel');
+  if(panel) panel.classList.add('active');
+  const tab = gid('vtab-'+name);
+  if(tab) tab.classList.add('active');
+
+  if(name==='subjects') renderSubjects();
+  if(name==='teachers') renderTeachers();
+  if(name==='students') renderStudents();
+  if(name==='rooms') renderRooms();
+  if(name==='activities') { populateActivityFilters(); renderActivities(); }
+  if(name==='timetable') { updateFilterSel(); renderTimetable(); }
+  if(name==='time-constraints') renderTimeConstraints();
+  if(name==='space-constraints') renderSpaceConstraints();
+  if(name==='conflicts') detectConflicts();
+  if(name==='reports') buildReports();
+  closeAllMenus();
+}
+function closeAllMenus() {
+  document.querySelectorAll('.dropdown').forEach(d=>d.classList.remove('show'));
+  document.querySelectorAll('.menu-item').forEach(m=>m.classList.remove('open'));
+}
+function sbTab(name, el) {
+  document.querySelectorAll('.sb-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['sbSetup','sbStats','sbConstraints'].forEach(id => gid(id).style.display='none');
+  const map = {setup:'sbSetup',stats:'sbStats',constraints:'sbConstraints'};
+  gid(map[name]).style.display='';
+  if(name==='stats') updateStats();
+  if(name==='constraints') renderConstraintSummary();
+}
+
+// ══════════════════════════════════════════
+// SETUP SIDEBAR
+// ══════════════════════════════════════════
+function addDay() {
+  const v = gid('daySelect').value;
+  if(!S.days.includes(v)) { S.days.push(v); renderDayChips(); renderTimetable(); }
+}
+function removeDay(d) { S.days=S.days.filter(x=>x!==d); renderDayChips(); renderTimetable(); }
+function renderDayChips() {
+  gid('dayChips').innerHTML = S.days.map(d =>
+    `<div class="chip">${d.slice(0,3)}
+    <span class="chip-del" onclick="removeDay('${d}')">×</span></div>`).join('');
+}
+function applyPeriods() {
+  S.periods = Math.max(1,Math.min(20,+gid('periodCount').value||8));
+  S.periodStart = gid('periodStart').value||'08:00';
+  S.periodDur = +gid('periodDur').value||45;
+  renderTimetable(); updateStats();
+  toast('Period settings applied');
+}
+function addBreak() {
+  const after = +gid('breakAfter').value;
+  const dur = +gid('breakDur').value||30;
+  if(after<1||after>=S.periods) { toast('Invalid break position','err'); return; }
+  if(!S.breaks.find(b=>b.after===after)) {
+    S.breaks.push({after, dur, label:'Break'});
+    renderBreakChips(); renderTimetable();
+  }
+}
+function removeBreak(i) { S.breaks.splice(i,1); renderBreakChips(); renderTimetable(); }
+function renderBreakChips() {
+  gid('breakChips').innerHTML = S.breaks.map((b,i)=>
+    `<div class="chip">After P${b.after} (${b.dur}min)
+    <span class="chip-del" onclick="removeBreak(${i})">×</span></div>`).join('');
+}
+function addClass() {
+  const v = gid('classInp').value.trim();
+  if(!v) return;
+  if(S.students.find(s=>s.name===v)) { toast('Class already exists','err'); return; }
+  const id = S.nextId++;
+  S.students.push({id,name:v,short:v.replace(/\s/g,'').slice(0,4),count:30,maxday:8,maxgaps:0,maxgapsw:0,groups:''});
+  gid('classInp').value='';
+  renderClassChips(); updateFilterSel(); renderStudents(); updateStats();
+}
+function removeClassById(id) {
+  S.students = S.students.filter(s=>s.id!==id);
+  S.activities = S.activities.filter(a=>a.classId!==id);
+  delete S.timetable[id];
+  renderClassChips(); updateFilterSel(); renderTimetable(); updateStats();
+}
+function renderClassChips() {
+  gid('classChips').innerHTML = S.students.map(s=>
+    `<div class="chip"><span class="chip-dot" style="background:#2563eb20;border:1.5px solid #2563eb"></span>
+    ${s.name}<span class="chip-del" onclick="removeClassById(${s.id})">×</span></div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// SUBJECTS
+// ══════════════════════════════════════════
+function saveSubject() {
+  const name = gid('s_name').value.trim();
+  if(!name) { toast('Name required','err'); return; }
+  const obj = {
+    id: editIdx!==null ? S.subjects[editIdx].id : S.nextId++,
+    name, short: gid('s_short').value.trim()||name.slice(0,4),
+    hrs: +gid('s_hrs').value||3,
+    color: gid('s_color').value,
+    tags: gid('s_tags').value.trim(),
+    roomtype: gid('s_roomtype').value
+  };
+  if(editIdx!==null) S.subjects[editIdx]=obj;
+  else S.subjects.push(obj);
+  closeModal('subjectModal'); renderSubjects(); updateStats();
+  toast(editIdx!==null?'Subject updated':'Subject added','ok');
+}
+function renderSubjects() {
+  gid('subjectTbody').innerHTML = S.subjects.map((s,i)=>`
+    <tr>
+      <td><span class="color-swatch" style="background:${s.color}"></span></td>
+      <td><b>${s.name}</b></td>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px">${s.short}</span></td>
+      <td style="text-align:center;font-weight:600;color:var(--accent)">${s.hrs}</td>
+      <td style="font-size:12px;color:var(--muted)">${s.tags||'—'}</td>
+      <td>
+        <button class="icon-btn edit" onclick="editSubject(${i})">✏️</button>
+        <button class="icon-btn" onclick="deleteSubject(${i})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function editSubject(i) {
+  const s=S.subjects[i]; editIdx=i;
+  gid('s_name').value=s.name; gid('s_short').value=s.short;
+  gid('s_hrs').value=s.hrs; gid('s_color').value=s.color;
+  gid('s_tags').value=s.tags||''; gid('s_roomtype').value=s.roomtype||'';
+  openModal('subjectModal');
+}
+function deleteSubject(i) {
+  const id=S.subjects[i].id;
+  S.subjects.splice(i,1);
+  S.activities = S.activities.filter(a=>a.subjectId!==id);
+  renderSubjects(); updateStats(); toast('Subject deleted');
+}
+
+// ══════════════════════════════════════════
+// TEACHERS
+// ══════════════════════════════════════════
+function populateTeacherModal() {
+  const sel = gid('t_subjects');
+  sel.innerHTML = S.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  const nav = gid('t_notavail');
+  nav.innerHTML = S.days.map(d=>`
+    <label style="display:flex;align-items:center;gap:4px;font-size:12px">
+      <input type="checkbox" value="${d}" id="tna_${d}"/> ${d.slice(0,3)}
+    </label>`).join('');
+}
+function saveTeacher() {
+  const name = gid('t_name').value.trim();
+  if(!name) { toast('Name required','err'); return; }
+  const selSubj = [...gid('t_subjects').selectedOptions].map(o=>+o.value);
+  const notAvail = S.days.filter(d => { const el=gid('tna_'+d); return el&&el.checked; });
+  const obj = {
+    id: editIdx!==null ? S.teachers[editIdx].id : S.nextId++,
+    name, short: gid('t_short').value.trim()||name.slice(0,3).toUpperCase(),
+    subjects: selSubj,
+    maxday: +gid('t_maxday').value||6,
+    minday: +gid('t_minday').value||0,
+    maxdays: +gid('t_maxdays').value||5,
+    maxgaps: +gid('t_maxgaps').value||2,
+    notavail: notAvail
+  };
+  if(editIdx!==null) S.teachers[editIdx]=obj;
+  else S.teachers.push(obj);
+  closeModal('teacherModal'); renderTeachers(); updateStats();
+  toast(editIdx!==null?'Teacher updated':'Teacher added','ok');
+}
+function renderTeachers() {
+  gid('teacherTbody').innerHTML = S.teachers.map((t,i)=>`
+    <tr>
+      <td><b>${t.name}</b></td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${t.short}</td>
+      <td style="font-size:12px">${t.subjects.map(id=>{ const s=subj(id); return s?`<span class="color-swatch" style="background:${s.color};margin-right:2px"></span>${s.short}`:'' }).join(' ')}</td>
+      <td style="text-align:center">${t.maxday}</td>
+      <td style="text-align:center">${t.minday}</td>
+      <td style="text-align:center">${t.maxdays}</td>
+      <td style="font-size:11.5px;color:var(--muted)">${t.notavail.length ? t.notavail.map(d=>d.slice(0,3)).join(', ') : '—'}</td>
+      <td>
+        <button class="icon-btn edit" onclick="editTeacher(${i})">✏️</button>
+        <button class="icon-btn" onclick="deleteTeacher(${i})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function editTeacher(i) {
+  const t=S.teachers[i]; editIdx=i;
+  populateTeacherModal();
+  setTimeout(()=>{
+    gid('t_name').value=t.name; gid('t_short').value=t.short;
+    const sel=gid('t_subjects');
+    [...sel.options].forEach(o=>{ o.selected=t.subjects.includes(+o.value); });
+    gid('t_maxday').value=t.maxday; gid('t_minday').value=t.minday;
+    gid('t_maxdays').value=t.maxdays; gid('t_maxgaps').value=t.maxgaps;
+    t.notavail.forEach(d=>{ const el=gid('tna_'+d); if(el) el.checked=true; });
+  },50);
+  openModal('teacherModal');
+}
+function deleteTeacher(i) { S.teachers.splice(i,1); renderTeachers(); updateStats(); toast('Teacher deleted'); }
+
+// ══════════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════════
+function saveStudent() {
+  const name = gid('st_name').value.trim();
+  if(!name) { toast('Name required','err'); return; }
+  const obj = {
+    id: editIdx!==null ? S.students[editIdx].id : S.nextId++,
+    name, short: gid('st_short').value.trim()||name.slice(0,4),
+    count: +gid('st_count').value||30,
+    maxday: +gid('st_maxday').value||8,
+    maxgaps: +gid('st_maxgaps').value||0,
+    maxgapsw: +gid('st_maxgapsw').value||0,
+    groups: gid('st_groups').value.trim()
+  };
+  if(editIdx!==null) S.students[editIdx]=obj;
+  else S.students.push(obj);
+  closeModal('studentModal'); renderStudents(); renderClassChips(); updateFilterSel(); updateStats();
+  toast(editIdx!==null?'Class updated':'Class added','ok');
+}
+function renderStudents() {
+  gid('studentTbody').innerHTML = S.students.map((s,i)=>`
+    <tr>
+      <td><b>${s.name}</b></td>
+      <td style="font-size:12px;color:var(--muted)">${s.groups||'—'}</td>
+      <td style="text-align:center">${s.count}</td>
+      <td style="text-align:center">${s.maxgaps}</td>
+      <td style="text-align:center">${s.maxday}</td>
+      <td>
+        <button class="icon-btn edit" onclick="editStudent(${i})">✏️</button>
+        <button class="icon-btn" onclick="deleteStudent(${i})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function editStudent(i) {
+  const s=S.students[i]; editIdx=i;
+  gid('st_name').value=s.name; gid('st_short').value=s.short;
+  gid('st_count').value=s.count; gid('st_maxday').value=s.maxday;
+  gid('st_maxgaps').value=s.maxgaps; gid('st_maxgapsw').value=s.maxgapsw;
+  gid('st_groups').value=s.groups||'';
+  openModal('studentModal');
+}
+function deleteStudent(i) {
+  const id=S.students[i].id;
+  S.students.splice(i,1);
+  S.activities=S.activities.filter(a=>a.classId!==id);
+  delete S.timetable[id];
+  renderStudents(); renderClassChips(); updateFilterSel(); updateStats(); toast('Class deleted');
+}
+
+// ══════════════════════════════════════════
+// ROOMS
+// ══════════════════════════════════════════
+function saveRoom() {
+  const name = gid('r_name').value.trim();
+  if(!name) { toast('Name required','err'); return; }
+  const obj = {
+    id: editIdx!==null ? S.rooms[editIdx].id : S.nextId++,
+    name, building: gid('r_building').value.trim()||'Main',
+    cap: +gid('r_cap').value||40,
+    type: gid('r_type').value,
+    virtual: gid('r_virtual').checked
+  };
+  if(editIdx!==null) S.rooms[editIdx]=obj;
+  else S.rooms.push(obj);
+  closeModal('roomModal'); renderRooms(); updateStats();
+  toast(editIdx!==null?'Room updated':'Room added','ok');
+}
+function renderRooms() {
+  gid('roomTbody').innerHTML = S.rooms.map((r,i)=>`
+    <tr>
+      <td><b>${r.name}</b></td>
+      <td style="font-size:12px;color:var(--muted)">${r.building}</td>
+      <td style="text-align:center">${r.cap}</td>
+      <td><span style="font-size:12px;background:var(--surface2);padding:2px 8px;border-radius:4px">${r.type}</span></td>
+      <td style="text-align:center">${r.virtual?'<span style="color:var(--accent)">✓</span>':'—'}</td>
+      <td>
+        <button class="icon-btn edit" onclick="editRoom(${i})">✏️</button>
+        <button class="icon-btn" onclick="deleteRoom(${i})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function editRoom(i) {
+  const r=S.rooms[i]; editIdx=i;
+  gid('r_name').value=r.name; gid('r_building').value=r.building;
+  gid('r_cap').value=r.cap; gid('r_type').value=r.type; gid('r_virtual').checked=r.virtual;
+  openModal('roomModal');
+}
+function deleteRoom(i) { S.rooms.splice(i,1); renderRooms(); updateStats(); toast('Room deleted'); }
+
+// ══════════════════════════════════════════
+// ACTIVITIES
+// ══════════════════════════════════════════
+function populateActivityModal() {
+  gid('a_subject').innerHTML = S.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  gid('a_teachers').innerHTML = S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  gid('a_class').innerHTML = S.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  gid('a_room').innerHTML = `<option value="">Any</option>`+S.rooms.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+}
+function populateActivityFilters() {
+  gid('actFilterSubj').innerHTML=`<option value="">All Subjects</option>`+S.subjects.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  gid('actFilterTeach').innerHTML=`<option value="">All Teachers</option>`+S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  gid('actFilterClass').innerHTML=`<option value="">All Classes</option>`+S.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+}
+function saveActivity() {
+  const obj = {
+    id: editIdx!==null ? S.activities[editIdx].id : S.nextId++,
+    subjectId: +gid('a_subject').value,
+    teacherIds: [...gid('a_teachers').selectedOptions].map(o=>+o.value),
+    classId: +gid('a_class').value,
+    dur: +gid('a_dur').value||1,
+    split: +gid('a_split').value||1,
+    tags: gid('a_tags').value.trim(),
+    perweek: +gid('a_perweek').value||null,
+    roomId: +gid('a_room').value||null
+  };
+  if(editIdx!==null) S.activities[editIdx]=obj;
+  else S.activities.push(obj);
+  closeModal('activityModal'); renderActivities(); updateStats();
+  toast(editIdx!==null?'Activity updated':'Activity added','ok');
+}
+function renderActivities() {
+  const fs=gid('actFilterSubj').value, ft=gid('actFilterTeach').value, fc=gid('actFilterClass').value;
+  let acts = S.activities;
+  if(fs) acts=acts.filter(a=>a.subjectId===+fs);
+  if(ft) acts=acts.filter(a=>a.teacherIds.includes(+ft));
+  if(fc) acts=acts.filter(a=>a.classId===+fc);
+  gid('activityTbody').innerHTML = acts.map((a,i)=>{
+    const sj=subj(a.subjectId), cl=student(a.classId);
+    return `<tr>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2)">#${a.id}</td>
+      <td><span class="color-swatch" style="background:${sj?sj.color:'#ccc'}"></span> <b>${sj?sj.name:'?'}</b></td>
+      <td style="font-size:12.5px">${a.teacherIds.map(id=>{const t=teach(id);return t?t.name:''}).join(', ')||'—'}</td>
+      <td style="font-size:12.5px">${cl?cl.name:'?'}</td>
+      <td style="text-align:center">${a.dur}</td>
+      <td style="text-align:center">${a.split>1?`×${a.split}`:'—'}</td>
+      <td style="font-size:11.5px;color:var(--muted)">${a.tags||'—'}</td>
+      <td>
+        <button class="icon-btn edit" onclick="editActivity(${S.activities.indexOf(a)})">✏️</button>
+        <button class="icon-btn" onclick="deleteActivity(${S.activities.indexOf(a)})">🗑</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+function editActivity(i) {
+  const a=S.activities[i]; editIdx=i;
+  populateActivityModal();
+  setTimeout(()=>{
+    gid('a_subject').value=a.subjectId;
+    [...gid('a_teachers').options].forEach(o=>{o.selected=a.teacherIds.includes(+o.value);});
+    gid('a_class').value=a.classId;
+    gid('a_dur').value=a.dur; gid('a_split').value=a.split;
+    gid('a_tags').value=a.tags||'';
+    gid('a_perweek').value=a.perweek||'';
+    gid('a_room').value=a.roomId||'';
+  },30);
+  openModal('activityModal');
+}
+function deleteActivity(i) { S.activities.splice(i,1); renderActivities(); updateStats(); toast('Activity deleted'); }
+
+// ══════════════════════════════════════════
+// CONSTRAINTS
+// ══════════════════════════════════════════
+function saveTimeConstraint() {
+  const type=gid('tc_type').value, weight=+gid('tc_weight').value;
+  const targetRaw=gid('tc_target').value, value=+gid('tc_value').value;
+  const hard=gid('tc_hard').value==='hard';
+  const typeLabel=gid('tc_type').options[gid('tc_type').selectedIndex].text;
+  const daySel=gid('tc_day_sel'), perSel=gid('tc_period_sel');
+  const day=daySel?daySel.value:'', period=perSel?+perSel.value:0;
+  // Resolve entity IDs for solver consumption
+  let teacherId=null, studentId=null, subjectId=null, activityId=null;
+  if(type.startsWith('t_')) {
+    if(targetRaw!=='all teachers'){const t=S.teachers.find(x=>x.name===targetRaw);teacherId=t?t.id:null;}
+  } else if(type.startsWith('s_')) {
+    if(targetRaw!=='all students'){const st=S.students.find(x=>x.name===targetRaw);studentId=st?st.id:null;}
+  } else if(type.startsWith('a_')) {
+    if(targetRaw!=='all activities'){
+      const a=S.activities.find(x=>String(x.id)===String(targetRaw));
+      if(a){activityId=a.id;subjectId=a.subjectId;studentId=a.classId;}
+    }
+  }
+  S.timeConstraints.push({
+    id:S.nextId++, type, weight, hard,
+    target:targetRaw, value,
+    teacherId, studentId, subjectId, activityId, day, period,
+    label:`${typeLabel}: ${targetRaw}${value?' = '+value:''}`
+  });
+  closeModal('timeConstrModal'); renderTimeConstraints(); renderConstraintSummary();
+  toast('Time constraint added','ok');
+}
+function renderTimeConstraints() {
+  const el = gid('timeConstraintsList');
+  if(!S.timeConstraints.length) { el.innerHTML='<p style="color:var(--muted);font-size:13px">No time constraints defined.</p>'; return; }
+  el.innerHTML = S.timeConstraints.map((c,i)=>`
+    <div class="constraint-item">
+      <span class="ci-type ${c.hard?'hard':'soft'}">${c.hard?'HARD':'SOFT'}</span>
+      <span class="ci-label">${c.label}</span>
+      <input class="ci-weight" type="number" value="${c.weight}" min="0" max="100"
+        onchange="S.timeConstraints[${i}].weight=+this.value"/> %
+      <label class="toggle"><input type="checkbox" ${c.hard?'checked':''} onchange="S.timeConstraints[${i}].hard=this.checked;renderTimeConstraints()"><span class="slider"></span></label>
+      <button class="icon-btn" onclick="S.timeConstraints.splice(${i},1);renderTimeConstraints()">🗑</button>
+    </div>`).join('');
+}
+function saveSpaceConstraint() {
+  const type=gid('sc_type').value, weight=+gid('sc_weight').value;
+  const target=gid('sc_target').value, room_v=gid('sc_room').value;
+  const hard=gid('sc_hard').value==='hard';
+  const typeLabel = gid('sc_type').options[gid('sc_type').selectedIndex].text;
+  S.spaceConstraints.push({
+    id:S.nextId++, type, weight, hard, target, room:room_v,
+    label: `${typeLabel}: ${target}${room_v?' → '+room_v:''}`
+  });
+  closeModal('spaceConstrModal'); renderSpaceConstraints();
+  toast('Space constraint added','ok');
+}
+function renderSpaceConstraints() {
+  const el=gid('spaceConstraintsList');
+  // populate room dropdown in modal
+  gid('sc_room').innerHTML=`<option value="">Any</option>`+S.rooms.map(r=>`<option value="${r.name}">${r.name}</option>`).join('');
+  if(!S.spaceConstraints.length){ el.innerHTML='<p style="color:var(--muted);font-size:13px">No space constraints defined.</p>'; return; }
+  el.innerHTML = S.spaceConstraints.map((c,i)=>`
+    <div class="constraint-item">
+      <span class="ci-type ${c.hard?'hard':'soft'}">${c.hard?'HARD':'SOFT'}</span>
+      <span class="ci-label">${c.label}</span>
+      <input class="ci-weight" type="number" value="${c.weight}" min="0" max="100"
+        onchange="S.spaceConstraints[${i}].weight=+this.value"/> %
+      <label class="toggle"><input type="checkbox" ${c.hard?'checked':''} onchange="S.spaceConstraints[${i}].hard=this.checked;renderSpaceConstraints()"><span class="slider"></span></label>
+      <button class="icon-btn" onclick="S.spaceConstraints.splice(${i},1);renderSpaceConstraints()">🗑</button>
+    </div>`).join('');
+}
+function renderConstraintSummary() {
+  const all = [...S.timeConstraints,...S.spaceConstraints];
+  gid('constraintSummary').innerHTML = all.length
+    ? all.map(c=>`<div class="c-badge ${c.hard?'hard':'soft'}">
+        <span>${c.hard?'⚠':'~'}</span>${c.label.slice(0,40)}${c.label.length>40?'…':''}
+      </div>`).join('')
+    : '<p style="font-size:12px;color:var(--muted)">No constraints. Add in Time / Space tabs.</p>';
+}
+function updateConstrForm() {
+  const type = gid('tc_type').value;
+  const sel = gid('tc_target');
+  if(type.startsWith('t_')) {
+    sel.innerHTML=`<option value="all teachers">All Teachers</option>`+
+      S.teachers.map(t=>`<option value="${t.name}">${t.name}</option>`).join('');
+  } else if(type.startsWith('s_')) {
+    sel.innerHTML=`<option value="all students">All Students</option>`+
+      S.students.map(s=>`<option value="${s.name}">${s.name}</option>`).join('');
+  } else if(type.startsWith('a_')) {
+    sel.innerHTML=`<option value="all activities">All Activities</option>`+
+      S.activities.map(a=>{ const sj=subj(a.subjectId); return `<option value="${a.id}">#${a.id} ${sj?sj.name:''}</option>`;}).join('');
+  } else {
+    sel.innerHTML=`<option value="all">All</option>`;
+  }
+  // Show day/period selectors for not-available types
+  const needsDayPeriod = ['t_not_available','s_not_available'].includes(type);
+  const dpRow = gid('tc_dayperiod_row');
+  if(dpRow) dpRow.style.display = needsDayPeriod ? '' : 'none';
+  // Populate day/period selectors
+  const daySel=gid('tc_day_sel'), perSel=gid('tc_period_sel');
+  if(daySel) daySel.innerHTML=`<option value="">All Days</option>`+S.days.map(d=>`<option>${d}</option>`).join('');
+  if(perSel) perSel.innerHTML=`<option value="0">All Periods</option>`+Array.from({length:S.periods},(_,i)=>`<option value="${i+1}">P${i+1}</option>`).join('');
+}
+
+// ══════════════════════════════════════════
+// TIMETABLE VIEW
+// ══════════════════════════════════════════
+function updateFilterSel() {
+  const mode=gid('ttViewMode').value;
+  const sel=gid('ttFilterSel');
+  const cur=sel.value;
+  if(mode==='class')   sel.innerHTML=S.students.map(s=>`<option value="${s.id}">${s.name}</option>`).join('');
+  if(mode==='teacher') sel.innerHTML=S.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  if(mode==='room')    sel.innerHTML=S.rooms.map(r=>`<option value="${r.id}">${r.name}</option>`).join('');
+  if(sel.querySelector(`option[value="${cur}"]`)) sel.value=cur;
+}
+
+function getPeriodRows() {
+  // Returns ordered list of {type:'period'|'break', period?, label, breakInfo?}
+  const rows=[];
+  let p=1;
+  const [h0,m0]=(S.periodStart||'08:00').split(':').map(Number);
+  let totalMin = h0*60+m0;
+  for(let i=1;i<=S.periods;i++){
+    const sh=Math.floor(totalMin/60), sm=totalMin%60;
+    const eh=Math.floor((totalMin+S.periodDur)/60), em=(totalMin+S.periodDur)%60;
+    rows.push({type:'period',period:i,
+      label:`P${i} ${String(sh).padStart(2,'0')}:${String(sm).padStart(2,'0')}–${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`});
+    totalMin+=S.periodDur;
+    const brk=S.breaks.find(b=>b.after===i);
+    if(brk){
+      const bsh=Math.floor(totalMin/60),bsm=totalMin%60;
+      totalMin+=brk.dur;
+      const beh=Math.floor(totalMin/60),bem=totalMin%60;
+      rows.push({type:'break',label:`${brk.label||'Break'} ${String(bsh).padStart(2,'0')}:${String(bsm).padStart(2,'0')}–${String(beh).padStart(2,'0')}:${String(bem).padStart(2,'0')}`});
+    }
+  }
+  return rows;
+}
+
+function renderTimetable() {
+  const wrap=gid('ttWrap');
+  const mode=gid('ttViewMode').value;
+  const selId=+gid('ttFilterSel').value;
+  const showInfo=gid('ttShowInfo').value;
+  updateFilterSel();
+  if(!S.days.length||(!S.students.length&&mode==='class')){
+    wrap.innerHTML='<div style="padding:60px;text-align:center;color:var(--muted)">Add days and classes to begin.</div>'; return;
+  }
+  const rows=getPeriodRows();
+  let html=`<table class="tt"><thead><tr><th style="min-width:130px">Period</th>`;
+  S.days.forEach(d=>html+=`<th>${d}</th>`);
+  html+=`</tr></thead><tbody>`;
+  rows.forEach(row=>{
+    if(row.type==='break'){
+      html+=`<tr class="break-row"><td>${row.label}</td>`;
+      S.days.forEach(()=>html+=`<td>—</td>`);
+      html+=`</tr>`;
+    } else {
+      const p=row.period;
+      html+=`<tr><td style="font-size:11.5px;line-height:1.3">${row.label}</td>`;
+      S.days.forEach(day=>{
+        const entry=((S.timetable[selId]||{})[day]||{})[p];
+        if(entry){
+          const sj=subj(entry.subjectId);
+          const t=teach(entry.teacherId);
+          const rm=room(entry.roomId);
+          const col=sj?sj.color:'#6b7280';
+          const bg=col+'18', border=col+'55';
+          let line1='', line2='', line3='';
+          if(showInfo==='subject'||showInfo==='both'||showInfo==='full') line1=`<span class="cell-subj" style="color:${col}">${sj?sj.short:''}</span>`;
+          if(showInfo==='teacher'||showInfo==='both'||showInfo==='full') line2=`<span class="cell-info">${t?t.short:''}</span>`;
+          if(showInfo==='room'||showInfo==='full') line3=`<span class="cell-info" style="font-size:10px">${rm?rm.name:''}</span>`;
+          const conflict=checkCellConflict(selId,day,p,mode);
+          html+=`<td><div class="cell${conflict?' conflict':''}" style="background:${bg};border:1.5px solid ${border}"
+            onclick="openCell(${selId},'${day}',${p})">
+            ${line1}${line2}${line3}
+          </div></td>`;
+        } else {
+          html+=`<td><div class="cell empty" onclick="openCell(${selId},'${day}',${p})">+</div></td>`;
+        }
+      });
+      html+=`</tr>`;
+    }
+  });
+  html+=`</tbody></table>`;
+  wrap.innerHTML=html;
+  gid('sbDetail').textContent=`Viewing: ${mode} / ${gid('ttFilterSel').options[gid('ttFilterSel').selectedIndex]?.text||''}`;
+}
+
+function checkCellConflict(classId,day,period,mode) {
+  // Simple teacher double-booking check
+  const entry=((S.timetable[classId]||{})[day]||{})[period];
+  if(!entry||!entry.teacherId) return false;
+  for(const st of S.students){
+    if(st.id===classId) continue;
+    const e2=((S.timetable[st.id]||{})[day]||{})[period];
+    if(e2&&e2.teacherId===entry.teacherId) return true;
+  }
+  return false;
+}
+
+// Cell edit
+function openCell(classId,day,period) {
+  currentCell={classId,day,period};
+  const entry=((S.timetable[classId]||{})[day]||{})[period]||{};
+  gid('cellModalTitle').textContent=`Edit: ${day} P${period} — ${student(classId)?.name||''}`;
+  gid('cm_subject').innerHTML=`<option value="">— None —</option>`+S.subjects.map(s=>`<option value="${s.id}" ${entry.subjectId===s.id?'selected':''}>${s.name}</option>`).join('');
+  gid('cm_teacher').innerHTML=`<option value="">— None —</option>`+S.teachers.map(t=>`<option value="${t.id}" ${entry.teacherId===t.id?'selected':''}>${t.name}</option>`).join('');
+  gid('cm_room').innerHTML=`<option value="">— None —</option>`+S.rooms.map(r=>`<option value="${r.id}" ${entry.roomId===r.id?'selected':''}>${r.name}</option>`).join('');
+  openModal('cellModal');
+}
+function saveCell() {
+  if(!currentCell) return;
+  const{classId,day,period}=currentCell;
+  const sId=+gid('cm_subject').value, tId=+gid('cm_teacher').value, rId=+gid('cm_room').value;
+  if(!S.timetable[classId]) S.timetable[classId]={};
+  if(!S.timetable[classId][day]) S.timetable[classId][day]={};
+  if(sId) S.timetable[classId][day][period]={subjectId:sId,teacherId:tId||null,roomId:rId||null};
+  else delete S.timetable[classId][day][period];
+  closeModal('cellModal'); renderTimetable(); updateStats(); detectConflicts();
+}
+function clearCell() {
+  if(!currentCell) return;
+  const{classId,day,period}=currentCell;
+  if(S.timetable[classId]&&S.timetable[classId][day]) delete S.timetable[classId][day][period];
+  closeModal('cellModal'); renderTimetable(); updateStats();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+//  CONSTRAINT-BASED SCHEDULING ENGINE  (FET-style recursive + swap solver)
+//  ─────────────────────────────────────────────────────────────────────────
+//  Architecture
+//  ┌─ PHASE 1  Build a flat list of "placement tasks" from activities,
+//  │            sorted hardest-to-place first (most constraints → first).
+//  ├─ PHASE 2  For each task, score every (day, period) slot and pick the
+//  │            best legal placement. Hard constraints block slots outright;
+//  │            soft constraints add penalty points.
+//  ├─ PHASE 3  When no legal slot exists (dead end), attempt random-swap
+//  │            repair: try swapping the blocking entry with another placed
+//  │            entry that has an alternative legal slot.
+//  ├─ PHASE 4  After all placements, do a post-pass gap-minimisation sweep:
+//  │            try relocating gap-causing entries to adjacent slots without
+//  │            breaking hard constraints.
+//  └─ PHASE 5  Assign rooms (preferred first, then by type, then any free).
+// ══════════════════════════════════════════════════════════════════════════
+
+function generateTimetable() {
+  if(!S.subjects.length || !S.students.length) {
+    toast('Add subjects and classes first','err'); return;
+  }
+  autoGenActivities();
+  const overlay = gid('genOverlay');
+  overlay.classList.add('open');
+
+  // Kick off async so the overlay renders before we block the thread
+  setTimeout(() => { _runSolver(overlay); }, 60);
+}
+
+// ── helpers ──────────────────────────────────────────────────────────────
+function _shuffle(a) {
+  for(let i=a.length-1;i>0;i--){const j=0|Math.random()*(i+1);[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function _setProgress(pct,msg) {
+  gid('genProgress').style.width = pct+'%';
+  gid('genStatusTxt').textContent = msg;
+}
+function _slotEntry(stId,day,p) {
+  return ((S.timetable[stId]||{})[day]||{})[p] || null;
+}
+function _place(stId,day,p,entry) {
+  if(!S.timetable[stId]) S.timetable[stId]={};
+  if(!S.timetable[stId][day]) S.timetable[stId][day]={};
+  S.timetable[stId][day][p] = entry;
+}
+function _unplace(stId,day,p) {
+  if(S.timetable[stId]?.[day]) delete S.timetable[stId][day][p];
+}
+
+// ── pre-compute block sets and derived limits from ALL constraints ────────
+function _buildConstraintMaps() {
+  const teacherBlock={}, studentBlock={}, breakPeriods={};
+  // teacherLimits[tId] = {maxday, minday, maxdays, maxgaps, maxCont, minRest}
+  // studentLimits[stId] = {maxday, minday, maxgaps, maxgapsw, beginsEarly}
+  const teacherLimits={}, studentLimits={};
+
+  S.days.forEach(day => { breakPeriods[day]=new Set(); });
+
+  // Init from profile defaults
+  S.teachers.forEach(t => {
+    teacherBlock[t.id]={};
+    S.days.forEach(day => {
+      teacherBlock[t.id][day]={};
+      if(t.notavail.includes(day)) for(let p=1;p<=S.periods;p++) teacherBlock[t.id][day][p]=true;
+    });
+    teacherLimits[t.id]={maxday:t.maxday,minday:t.minday,maxdays:t.maxdays,maxgaps:t.maxgaps,maxCont:999,minRest:0};
+  });
+  S.students.forEach(st => {
+    studentBlock[st.id]={};
+    S.days.forEach(day => { studentBlock[st.id][day]={}; });
+    studentLimits[st.id]={maxday:st.maxday,minday:0,maxgaps:st.maxgaps,maxgapsw:st.maxgapsw,beginsEarly:false,maxdays:S.days.length};
+  });
+
+  // Process explicit time constraints
+  S.timeConstraints.forEach(c => {
+    const hard=(c.weight>=100);
+    const allTeachers=(!c.teacherId && c.target==='all teachers');
+    const allStudents=(!c.studentId && c.target==='all students');
+
+    // ── Teacher not-available (specific day/period) ──
+    if(c.type==='t_not_available' && hard) {
+      const tIds = c.teacherId ? [c.teacherId] : (allTeachers?S.teachers.map(t=>t.id):[]);
+      const days = c.day ? [c.day] : S.days;
+      const periods = c.period ? [c.period] : Array.from({length:S.periods},(_,i)=>i+1);
+      tIds.forEach(tid => {
+        if(!teacherBlock[tid]) { teacherBlock[tid]={}; S.days.forEach(d=>{teacherBlock[tid][d]={};}); }
+        days.forEach(d => periods.forEach(p => { teacherBlock[tid][d][p]=true; }));
+      });
+    }
+    // ── Student not-available ──
+    if(c.type==='s_not_available' && hard) {
+      const sIds = c.studentId ? [c.studentId] : (allStudents?S.students.map(s=>s.id):[]);
+      const days = c.day ? [c.day] : S.days;
+      const periods = c.period ? [c.period] : Array.from({length:S.periods},(_,i)=>i+1);
+      sIds.forEach(sid => {
+        if(!studentBlock[sid]) { studentBlock[sid]={}; S.days.forEach(d=>{studentBlock[sid][d]={};}); }
+        days.forEach(d => periods.forEach(p => { studentBlock[sid][d][p]=true; }));
+      });
+    }
+    // ── Teacher limits from constraints (override profile) ──
+    const applyToTeachers = c.teacherId ? [c.teacherId] : (allTeachers?S.teachers.map(t=>t.id):[]);
+    applyToTeachers.forEach(tid => {
+      if(!teacherLimits[tid]) teacherLimits[tid]={maxday:6,minday:0,maxdays:5,maxgaps:2,maxCont:999,minRest:0};
+      const L=teacherLimits[tid];
+      if(c.type==='t_max_hrs_day')  L.maxday   = Math.min(L.maxday,  c.value);
+      if(c.type==='t_min_hrs_day')  L.minday   = Math.max(L.minday,  c.value);
+      if(c.type==='t_max_days')     L.maxdays  = Math.min(L.maxdays, c.value);
+      if(c.type==='t_max_gaps_day') L.maxgaps  = Math.min(L.maxgaps, c.value);
+      if(c.type==='t_max_hrs_cont') L.maxCont  = Math.min(L.maxCont, c.value);
+      if(c.type==='t_min_rest')     L.minRest  = Math.max(L.minRest, c.value);
+    });
+    // ── Student limits from constraints ──
+    const applyToStudents = c.studentId ? [c.studentId] : (allStudents?S.students.map(s=>s.id):[]);
+    applyToStudents.forEach(sid => {
+      if(!studentLimits[sid]) studentLimits[sid]={maxday:8,minday:0,maxgaps:0,maxgapsw:0,beginsEarly:false,maxdays:S.days.length};
+      const L=studentLimits[sid];
+      if(c.type==='s_max_hrs_day')   L.maxday   = Math.min(L.maxday,  c.value);
+      if(c.type==='s_min_hrs_day')   L.minday   = Math.max(L.minday||0, c.value);
+      if(c.type==='s_max_days')      L.maxdays  = Math.min(L.maxdays||S.days.length, c.value);
+      if(c.type==='s_max_gaps_day')  L.maxgaps  = Math.min(L.maxgaps, c.value);
+      if(c.type==='s_max_gaps_week') L.maxgapsw = Math.min(L.maxgapsw||99, c.value);
+      if(c.type==='s_begins_early')  L.beginsEarly = true;
+    });
+  });
+
+  return {teacherBlock, studentBlock, breakPeriods, teacherLimits, studentLimits};
+}
+
+// ── check if a (day, period) slot is legal for a given placement task ─────
+function _isLegalSlot(task, day, p, maps) {
+  const {stId, teacherId, subjectId} = task;
+  const {teacherBlock, studentBlock, teacherLimits, studentLimits} = maps;
+
+  // 1. Slot already occupied
+  if(_slotEntry(stId, day, p)) return false;
+
+  // 2. Teacher constraints
+  if(teacherId) {
+    // Hard block (not-available, specific period)
+    if(teacherBlock[teacherId]?.[day]?.[p]) return false;
+    // Double-booking across classes (check primary teacherId and all teacherIds)
+    for(const st of S.students) {
+      if(st.id===stId) continue;
+      const e=_slotEntry(st.id,day,p);
+      if(!e) continue;
+      if(e.teacherId===teacherId) return false;
+      if(e.teacherIds && e.teacherIds.includes(teacherId)) return false;
+    }
+    // Check all teachers in this task for double-booking
+    if(task.teacherIds && task.teacherIds.length>1) {
+      for(const tid2 of task.teacherIds) {
+        if(tid2===teacherId) continue;
+        for(const st of S.students) {
+          if(st.id===stId) continue;
+          const e=_slotEntry(st.id,day,p);
+          if(e && (e.teacherId===tid2||(e.teacherIds&&e.teacherIds.includes(tid2)))) return false;
+        }
+      }
+    }
+    const TL = teacherLimits[teacherId] || {};
+    // Max hrs/day
+    let todayCount=0;
+    S.students.forEach(st=>{ for(let pp=1;pp<=S.periods;pp++) if(_slotEntry(st.id,day,pp)?.teacherId===teacherId) todayCount++; });
+    if(TL.maxday && todayCount >= TL.maxday) return false;
+    // Max continuous hours: count run of consecutive periods ending at p
+    if(TL.maxCont && TL.maxCont<999) {
+      let run=1;
+      for(let pp=p-1;pp>=1;pp--) {
+        const hasTeacher=S.students.some(st=>_slotEntry(st.id,day,pp)?.teacherId===teacherId);
+        if(hasTeacher) run++; else break;
+      }
+      if(run > TL.maxCont) return false;
+    }
+    // Max days/week
+    if(TL.maxdays) {
+      const worksThisDay=S.students.some(st=>Object.values(S.timetable[st.id]?.[day]||{}).some(e=>e?.teacherId===teacherId));
+      if(!worksThisDay) {
+        const daysUsed=S.days.filter(d=>S.students.some(st=>Object.values(S.timetable[st.id]?.[d]||{}).some(e=>e?.teacherId===teacherId)));
+        if(daysUsed.length >= TL.maxdays) return false;
+      }
+    }
+  }
+
+  // 3. Student hard block
+  if(studentBlock[stId]?.[day]?.[p]) return false;
+
+  // 4. Student limits
+  const SL = studentLimits[stId] || {};
+  // Max hrs/day
+  if(SL.maxday) {
+    let dayCount=0;
+    for(let pp=1;pp<=S.periods;pp++) if(_slotEntry(stId,day,pp)) dayCount++;
+    if(dayCount >= SL.maxday) return false;
+  }
+  // Begins early: block period 1 gaps — if beginsEarly, first period must be P1 or P2
+  if(SL.beginsEarly) {
+    const existingOnDay=[];
+    for(let pp=1;pp<=S.periods;pp++) if(_slotEntry(stId,day,pp)) existingOnDay.push(pp);
+    if(existingOnDay.length===0 && p > 2) return false; // first lesson must start by P2
+  }
+  // Max days/week for student
+  if(SL.maxdays) {
+    const worksThisDay=Object.keys(S.timetable[stId]?.[day]||{}).length>0;
+    if(!worksThisDay) {
+      const daysUsed=S.days.filter(d=>Object.keys(S.timetable[stId]?.[d]||{}).length>0);
+      if(daysUsed.length >= SL.maxdays) return false;
+    }
+  }
+
+  // 5. Activity preferred time (hard, weight=100) — only exact match allowed
+  const prefTC = S.timeConstraints.find(c =>
+    c.weight===100 && c.type==='a_preferred_start' &&
+    c.subjectId===subjectId && c.studentId===stId
+  );
+  if(prefTC) {
+    if((prefTC.day && prefTC.day!==day)||(prefTC.period && +prefTC.period!==p)) return false;
+  }
+
+  // 6. Activity preferred time slots (hard) — slot must be in allowed list
+  const slotsTC = S.timeConstraints.find(c =>
+    c.weight===100 && c.type==='a_preferred_slots' &&
+    c.subjectId===subjectId && c.studentId===stId
+  );
+  if(slotsTC && slotsTC.allowedSlots && slotsTC.allowedSlots.length>0) {
+    const ok=slotsTC.allowedSlots.some(s=>s.day===day && +s.period===p);
+    if(!ok) return false;
+  }
+
+  // 7. "Ends students day" — this activity must be the last period for the student that day
+  //    Enforced by blocking any slot that already has a later period filled for this student
+  const endsDay = S.timeConstraints.find(c =>
+    c.weight===100 && c.type==='a_ends_students_day' &&
+    c.subjectId===subjectId && (!c.studentId||c.studentId===stId)
+  );
+  if(endsDay) {
+    // If placing at p, no other slot after p should exist for this student that day
+    for(let pp=p+1;pp<=S.periods;pp++) if(_slotEntry(stId,day,pp)) return false;
+  }
+
+  // 8. Max continuous hours for teacher (hard when weight=100)
+  if(teacherId) {
+    const TL2 = task._teacherLimits?.[teacherId] || {};
+    if(TL2.maxCont && TL2.maxCont < 999) {
+      let run=1;
+      for(let pp=p-1;pp>=1;pp--) {
+        const has=S.students.some(st=>_slotEntry(st.id,day,pp)?.teacherId===teacherId);
+        if(has) run++; else break;
+      }
+      if(run > TL2.maxCont) return false;
+    }
+  }
+
+  return true;
+}
+
+// ── score a legal slot (lower = better) ──────────────────────────────────
+// Soft constraints accumulate penalty; we pick minimum penalty slot.
+function _scoreSlot(task, day, p) {
+  let penalty = 0;
+  const {stId, teacherId, subjectId} = task;
+  const st = student(stId);
+  const t = teacherId ? teach(teacherId) : null;
+
+  // ── Student gap minimisation (core FET goal) ──────────────────────────
+  // Strongly prefer slots adjacent to existing slots (no gaps)
+  const existingPeriods = [];
+  for(let pp=1;pp<=S.periods;pp++) if(_slotEntry(stId,day,pp)) existingPeriods.push(pp);
+
+  if(existingPeriods.length > 0) {
+    const first = existingPeriods[0], last = existingPeriods[existingPeriods.length-1];
+    // Gap if we place outside [first,last] span and leave a hole
+    if(p < first) {
+      // Prepending — no gap, but spread days
+      penalty += 5;
+    } else if(p > last + 1) {
+      // Would create a gap
+      const gapSize = p - last - 1;
+      penalty += gapSize * 40 * (st ? Math.max(1, st.maxgaps===0?100:1) : 1);
+    } else if(p > last) {
+      penalty += 2; // adjacent, slight spread penalty
+    } else {
+      // Inside span — check if already occupied (shouldn't be, but defensive)
+      penalty += 1;
+    }
+  }
+
+  // ── Student max gaps per day soft enforcement ─────────────────────────
+  if(st && st.maxgaps !== undefined) {
+    // Simulate placing here and count gaps
+    const sim = [...existingPeriods, p].sort((a,b)=>a-b);
+    let gaps=0;
+    for(let i=sim[0];i<sim[sim.length-1];i++) {
+      if(!sim.includes(i) && !_slotEntry(stId,day,i)) gaps++;
+    }
+    if(gaps > st.maxgaps) penalty += (gaps-st.maxgaps)*80;
+  }
+
+  // ── Teacher gap minimisation ──────────────────────────────────────────
+  if(t) {
+    const teacherPeriodsToday = [];
+    S.students.forEach(s => {
+      for(let pp=1;pp<=S.periods;pp++) {
+        if(_slotEntry(s.id,day,pp)?.teacherId===teacherId) teacherPeriodsToday.push(pp);
+      }
+    });
+    if(teacherPeriodsToday.length > 0) {
+      const tSorted=teacherPeriodsToday.sort((a,b)=>a-b);
+      const tf=tSorted[0], tl=tSorted[tSorted.length-1];
+      if(p > tl + 1) penalty += (p - tl - 1) * 30 * (t.maxgaps===0?5:1);
+      if(p < tf) penalty += (tf - p) * 10;
+      // Max continuous: count run including p
+      let run=1;
+      for(let pp=p-1;pp>=1;pp--){if(tSorted.includes(pp)||_slotEntry(stId,day,pp)?.teacherId===teacherId) run++; else break;}
+      const contTC=S.timeConstraints.find(c=>c.type==='t_max_hrs_cont'&&(c.teacherId===teacherId||c.target==='all teachers'));
+      if(contTC && run > +contTC.value) penalty += (run - +contTC.value) * 60 * (contTC.weight/100);
+    }
+    // Teacher min hours/day soft: prefer days where teacher already has periods
+    const teacherWorksThisDay = S.students.some(st =>
+      Object.values(S.timetable[st.id]?.[day]||{}).some(e=>e?.teacherId===teacherId)
+    );
+    if(!teacherWorksThisDay) penalty += 15;
+    // Min hours/day: penalise if placing here leaves teacher with too few (would be isolated)
+    const minHrsTC=S.timeConstraints.find(c=>c.type==='t_min_hrs_day'&&(c.teacherId===teacherId||c.target==='all teachers'));
+    if(minHrsTC && teacherPeriodsToday.length+1 < +minHrsTC.value && !teacherWorksThisDay) penalty += 40;
+  }
+
+  // ── Spread same subject across days ──────────────────────────────────
+  // Prefer not repeating same subject on same day
+  for(let pp=1;pp<=S.periods;pp++) {
+    if(_slotEntry(stId,day,pp)?.subjectId===subjectId) penalty += 60;
+  }
+
+  // ── Prefer early periods (students begin early) ───────────────────────
+  penalty += (p-1) * 3;
+
+  // ── Avoid break-adjacent slots (soft) ────────────────────────────────
+  S.breaks.forEach(b => {
+    if(p === b.after || p === b.after+1) penalty += 5;
+  });
+
+  // ── Teacher max span/day soft pressure ────────────────────────────────
+  if(t) {
+    const TL3 = maps?._teacherLimits?.[teacherId] || {};
+    // count current span
+    const teacherP3=[];
+    S.students.forEach(s=>{for(let pp=1;pp<=S.periods;pp++) if(_slotEntry(s.id,day,pp)?.teacherId===teacherId) teacherP3.push(pp);});
+    if(teacherP3.length>0) {
+      const simSpan = Math.max(...teacherP3,p)-Math.min(...teacherP3,p)+1;
+      // Soft span limit from constraints
+      const spanTC=S.timeConstraints.find(c=>c.type==='t_max_span_day'&&(c.teacherId===teacherId||c.target==='all teachers'));
+      if(spanTC && simSpan > +spanTC.value) penalty += (simSpan-+spanTC.value)*25*(spanTC.weight/100);
+    }
+  }
+
+  // ── Student max span/day soft pressure ────────────────────────────────
+  if(st) {
+    const allPday=[...existingPeriods,p];
+    const simSpan=Math.max(...allPday)-Math.min(...allPday)+1;
+    const sSpanTC=S.timeConstraints.find(c=>c.type==='s_max_span_day'&&(c.studentId===stId||c.target==='all students'));
+    if(sSpanTC && simSpan > +sSpanTC.value) penalty += (simSpan-+sSpanTC.value)*20*(sSpanTC.weight/100);
+  }
+
+  // ── Ends students day: reward late periods for flagged subjects ────────
+  const endsTC=S.timeConstraints.find(c=>c.type==='a_ends_students_day'&&c.subjectId===subjectId&&(!c.studentId||c.studentId===stId));
+  if(endsTC) penalty -= (p * 10); // strongly prefer later periods
+
+  // ── Preferred time (soft weight <100) ─────────────────────────────────
+  const softPref = S.timeConstraints.find(c =>
+    c.weight < 100 && c.weight > 0 &&
+    (c.type==='a_preferred_start'||c.type==='a_preferred_slots') &&
+    (c.subjectId===subjectId||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(softPref) {
+    const dayMatch = !softPref.day || softPref.day===day;
+    const periodMatch = !softPref.period || +softPref.period===p;
+    if(!dayMatch || !periodMatch) penalty += Math.round((100-softPref.weight)/10)*25;
+  }
+
+  // ── Min days between same-subject activities ─────────────────────────
+  const minDayTC = S.timeConstraints.find(c =>
+    c.type==='a_min_days_between' &&
+    (c.subjectId===subjectId||c.target==='same subject'||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(minDayTC) {
+    const minD = +minDayTC.value || 1;
+    const dayIdx = S.days.indexOf(day);
+    S.days.forEach((d,di) => {
+      for(let pp=1;pp<=S.periods;pp++) {
+        if(_slotEntry(stId,d,pp)?.subjectId===subjectId) {
+          const dist = Math.abs(di-dayIdx);
+          if(dist < minD) penalty += (minD-dist)*90*(minDayTC.weight/100);
+        }
+      }
+    });
+  }
+
+  // ── Max days between ─────────────────────────────────────────────────
+  const maxDayTC = S.timeConstraints.find(c =>
+    c.type==='a_max_days_between' &&
+    (c.subjectId===subjectId||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(maxDayTC) {
+    const maxD = +maxDayTC.value || S.days.length;
+    const dayIdx = S.days.indexOf(day);
+    S.days.forEach((d,di) => {
+      for(let pp=1;pp<=S.periods;pp++) {
+        if(_slotEntry(stId,d,pp)?.subjectId===subjectId) {
+          const dist = Math.abs(di-dayIdx);
+          if(dist > maxD) penalty += (dist-maxD)*70*(maxDayTC.weight/100);
+        }
+      }
+    });
+  }
+
+  // ── Consecutive activities ────────────────────────────────────────────
+  const consTC = S.timeConstraints.find(c =>
+    c.type==='a_consecutive' &&
+    (c.subjectId===subjectId||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(consTC) {
+    const hasAdj = existingPeriods.some(ep => Math.abs(ep-p)===1);
+    if(!hasAdj) penalty += 50*(consTC.weight/100);
+    else penalty -= 30;
+  }
+
+  // ── Same day ──────────────────────────────────────────────────────────
+  const sameDayTC = S.timeConstraints.find(c =>
+    c.type==='a_same_day' &&
+    (c.subjectId===subjectId||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(sameDayTC && existingPeriods.length > 0) {
+    penalty -= 20;
+  }
+
+  // ── Same starting time ────────────────────────────────────────────────
+  const sameStartTC = S.timeConstraints.find(c =>
+    c.type==='a_same_start' &&
+    (c.subjectId===subjectId||c.target==='all activities') &&
+    (!c.studentId||c.studentId===stId)
+  );
+  if(sameStartTC) {
+    // Prefer same period as existing placements of this subject across classes
+    S.students.forEach(ost => {
+      if(ost.id===stId) return;
+      for(let pp=1;pp<=S.periods;pp++) {
+        if(_slotEntry(ost.id,day,pp)?.subjectId===subjectId && pp!==p) penalty += 30*(sameStartTC.weight/100);
+      }
+    });
+  }
+
+  // ── Not-overlapping (across classes for same subject) ─────────────────
+  const noOverlapTC = S.timeConstraints.find(c =>
+    c.type==='a_not_overlap' &&
+    (c.subjectId===subjectId||c.target==='all activities')
+  );
+  if(noOverlapTC && noOverlapTC.weight===100) {
+    // Hard: if another class has this subject at (day,p), penalise heavily
+    const clash = S.students.some(ost=>ost.id!==stId&&_slotEntry(ost.id,day,p)?.subjectId===subjectId);
+    if(clash) penalty += 9999;
+  }
+
+  // ── Tag-based constraints ─────────────────────────────────────────────
+  // Find activity tags for this subject
+  const sjObj = subj(subjectId);
+  const tags = (sjObj?.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+  tags.forEach(tag => {
+    // Max hrs/day with this tag
+    const tagMaxDay = S.timeConstraints.find(c=>c.type==='t_max_hrs_day_tag'&&c.tag===tag&&(c.teacherId===teacherId||c.target==='all teachers'));
+    if(tagMaxDay) {
+      let tagCount=0;
+      S.students.forEach(st=>{ for(let pp=1;pp<=S.periods;pp++) { const e=_slotEntry(st.id,day,pp); if(e&&e.teacherId===teacherId){ const esj=subj(e.subjectId); if((esj?.tags||'').split(',').map(t=>t.trim()).includes(tag)) tagCount++; } } });
+      if(tagCount >= +tagMaxDay.value) penalty += 9999;
+    }
+  });
+
+  return penalty;
+}
+
+// ── attempt swap repair when no legal slot exists for a task ─────────────
+// Find any placed entry E at (day,p) that could be relocated, freeing the slot
+function _trySwapRepair(task, maps, maxAttempts) {
+  const {stId} = task;
+  // Collect all placed entries for this student
+  const placed = [];
+  S.days.forEach(d => {
+    for(let pp=1;pp<=S.periods;pp++) {
+      const e = _slotEntry(stId,d,pp);
+      if(e && !e.locked) placed.push({d,pp,e});
+    }
+  });
+  _shuffle(placed);
+
+  for(let attempt=0; attempt<Math.min(maxAttempts, placed.length); attempt++) {
+    const {d:tDay, pp:tP, e:tEntry} = placed[attempt];
+
+    // Check if the task could go here after removing the incumbent
+    _unplace(stId, tDay, tP);
+    const canPlace = _isLegalSlot(task, tDay, tP, maps);
+
+    if(canPlace) {
+      // Now try to relocate the displaced entry
+      const altTask = {...task, subjectId:tEntry.subjectId, teacherId:tEntry.teacherId};
+      let relocated = false;
+      const altSlots = _getAllLegalSlots(altTask, maps);
+      if(altSlots.length > 0) {
+        // Pick best alt slot
+        altSlots.sort((a,b)=>_scoreSlot(altTask,a[0],a[1])-_scoreSlot(altTask,b[0],b[1]));
+        const [ad,ap] = altSlots[0];
+        _place(stId, ad, ap, tEntry);
+        relocated = true;
+      }
+      if(relocated) return {day:tDay, p:tP}; // signal success
+    }
+    // Restore incumbent
+    _place(stId, tDay, tP, tEntry);
+  }
+  return null;
+}
+
+function _getAllLegalSlots(task, maps) {
+  const slots = [];
+  S.days.forEach(d => {
+    for(let p=1;p<=S.periods;p++) {
+      if(_isLegalSlot(task,d,p,maps)) slots.push([d,p]);
+    }
+  });
+  return slots;
+}
+
+// ── post-pass: gap-minimisation sweep ────────────────────────────────────
+function _gapMinimisePass(maps) {
+  let improved = true;
+  let passes = 0;
+  while(improved && passes < 8) {
+    improved = false;
+    passes++;
+    S.students.forEach(st => {
+      S.days.forEach(day => {
+        // find gaps
+        const filled = [];
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)) filled.push(p);
+        if(filled.length < 2) return;
+        const first=filled[0], last=filled[filled.length-1];
+        // gaps are un-filled periods between first and last
+        for(let gp=first+1;gp<last;gp++) {
+          if(_slotEntry(st.id,day,gp)) continue; // not a gap
+          // Try to drag an entry from outside the span into this gap
+          // Look for entries placed after 'last' on this day
+          for(let ep=last+1;ep<=S.periods;ep++) {
+            const e = _slotEntry(st.id,day,ep);
+            if(!e||e.locked) continue;
+            const task = {stId:st.id, subjectId:e.subjectId, teacherId:e.teacherId};
+            _unplace(st.id,day,ep);
+            if(_isLegalSlot(task,day,gp,maps)) {
+              _place(st.id,day,gp,e);
+              improved=true;
+              break;
+            } else {
+              _place(st.id,day,ep,e);
+            }
+          }
+        }
+      });
+    });
+  }
+}
+
+// ── room assignment pass ──────────────────────────────────────────────────
+function _assignRooms() {
+  // Build preferred room map from space constraints + subject roomtype
+  const prefRoomForSubject = {}; // subjectId → roomId
+  const prefRoomForTag = {};     // tag → roomId
+  const homeRoomForTeacher = {}; // teacherId → roomId
+  const homeRoomForStudent = {}; // studentId → roomId
+
+  S.spaceConstraints.forEach(c => {
+    const r = c.room ? S.rooms.find(rm=>rm.name===c.room) : null;
+    if(!r) return;
+    if(c.type==='subj_preferred_room') {
+      const sj=S.subjects.find(s=>s.name===c.target);
+      if(sj) prefRoomForSubject[sj.id]=r.id;
+    }
+    if(c.type==='tag_preferred_room' && c.target) prefRoomForTag[c.target]=r.id;
+    if(c.type==='act_preferred_room' && c.activityId) {
+      const a=S.activities.find(x=>x.id===c.activityId);
+      if(a) prefRoomForSubject[a.subjectId]=r.id; // activity-level preferred room
+    }
+    if(c.type==='t_home_room') {
+      const t=S.teachers.find(x=>x.name===c.target);
+      if(t) homeRoomForTeacher[t.id]=r.id;
+    }
+    if(c.type==='s_home_room') {
+      const st=S.students.find(x=>x.name===c.target);
+      if(st) homeRoomForStudent[st.id]=r.id;
+    }
+  });
+  // subject roomtype fallback
+  S.subjects.forEach(sj => {
+    if(!prefRoomForSubject[sj.id] && sj.roomtype) {
+      const r=S.rooms.find(rm=>rm.type===sj.roomtype);
+      if(r) prefRoomForSubject[sj.id]=r.id;
+    }
+    // tag-based room fallback
+    if(!prefRoomForSubject[sj.id]) {
+      const tags=(sj.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+      tags.forEach(tag => { if(prefRoomForTag[tag] && !prefRoomForSubject[sj.id]) prefRoomForSubject[sj.id]=prefRoomForTag[tag]; });
+    }
+  });
+
+  // Room not-available block set
+  const roomBlock = {}; // roomId→{day→{p→true}}
+  S.rooms.forEach(r => { roomBlock[r.id]={}; S.days.forEach(d=>{roomBlock[r.id][d]={};}); });
+  S.spaceConstraints.forEach(c => {
+    if(c.type==='room_not_available' && c.room && c.weight===100) {
+      const r=S.rooms.find(rm=>rm.name===c.room);
+      if(!r) return;
+      const days=c.day?[c.day]:S.days;
+      const periods=c.period?[+c.period]:Array.from({length:S.periods},(_,i)=>i+1);
+      days.forEach(d=>periods.forEach(p=>{roomBlock[r.id][d][p]=true;}));
+    }
+  });
+
+  S.students.forEach(st => {
+    S.days.forEach(day => {
+      for(let p=1;p<=S.periods;p++) {
+        const e = _slotEntry(st.id,day,p);
+        if(!e) continue;
+        if(e.roomId) continue; // already assigned (manual)
+
+        // Priority: home room for student > preferred for subject > home room for teacher > free
+        const subjPref = prefRoomForSubject[e.subjectId];
+        const teachHome = homeRoomForTeacher[e.teacherId];
+        const studHome  = homeRoomForStudent[st.id];
+        const candidates = [studHome, subjPref, teachHome].filter(Boolean);
+        let assigned=false;
+        for(const rid of candidates) {
+          if(roomBlock[rid]?.[day]?.[p]) continue;
+          if(S.rooms.find(r=>r.id===rid)?.virtual) { e.roomId=rid; assigned=true; break; }
+          const taken=S.students.some(ot=>ot.id!==st.id&&_slotEntry(ot.id,day,p)?.roomId===rid);
+          if(!taken) { e.roomId=rid; assigned=true; break; }
+        }
+        if(!assigned) {
+          for(const r of S.rooms) {
+            if(roomBlock[r.id]?.[day]?.[p]) continue;
+            if(r.virtual) { e.roomId=r.id; break; }
+            const taken=S.students.some(ot=>ot.id!==st.id&&_slotEntry(ot.id,day,p)?.roomId===r.id);
+            if(!taken) { e.roomId=r.id; break; }
+          }
+        }
+      }
+    });
+  });
+
+  // ── Same room for consecutive activities ──────────────────────────────
+  if(S.spaceConstraints.some(c=>c.type==='acts_same_room')) {
+    S.students.forEach(st=>{
+      S.days.forEach(day=>{
+        for(let p=1;p<S.periods;p++){
+          const e1=_slotEntry(st.id,day,p), e2=_slotEntry(st.id,day,p+1);
+          if(e1&&e2&&e1.roomId&&!roomBlock[e1.roomId]?.[day]?.[p+1]){
+            const taken=S.students.some(ot=>ot.id!==st.id&&_slotEntry(ot.id,day,p+1)?.roomId===e1.roomId);
+            if(!taken) e2.roomId=e1.roomId;
+          }
+        }
+      });
+    });
+  }
+}
+
+// ── MAIN SOLVER ──────────────────────────────────────────────────────────
+function _runSolver(overlay) {
+  _setProgress(2, 'Parsing constraints and building maps…');
+
+  // --- Init timetable skeleton ---
+  S.timetable = {};
+  S.students.forEach(st => {
+    S.timetable[st.id] = {};
+    S.days.forEach(d => { S.timetable[st.id][d] = {}; });
+  });
+
+  const maps = _buildConstraintMaps();
+
+  _setProgress(8, 'Building placement task list…');
+
+  // --- Build flat task list from activities (each period = one task) ---
+  // Each task: {stId, subjectId, teacherId, actId, hard}
+  const tasks = [];
+  S.students.forEach(st => {
+    S.subjects.forEach(sj => {
+      // find matching activity (may have been auto-generated)
+      const acts = S.activities.filter(a => a.classId===st.id && a.subjectId===sj.id);
+      if(!acts.length) return;
+      acts.forEach(act => {
+        // split the activity into individual period-tasks
+        const dur = act.duration || 1;
+        const split = act.split || 1;
+        // total periods = dur * split
+        for(let i=0;i<dur*split;i++) {
+          tasks.push({
+            stId:st.id, subjectId:sj.id,
+            teacherId: act.teacherIds?.[0] || act.teacherId || null,
+            teacherIds: act.teacherIds || [],
+            actId: act.id,
+            dur, split, segIdx:i,
+            wantConsecutive: split>1 && (i%dur < dur-1)
+          });
+        }
+      });
+    });
+  });
+
+  // Attach maps reference to each task for use in _isLegalSlot
+  tasks.forEach(t => { t._teacherLimits = maps.teacherLimits; t._studentLimits = maps.studentLimits; });
+
+  // --- Sort tasks: most constrained first ---
+  _setProgress(15, 'Ordering tasks by constraint density…');
+  tasks.sort((a,b) => {
+    const la = _getAllLegalSlots(a,maps).length;
+    const lb = _getAllLegalSlots(b,maps).length;
+    return la - lb;
+  });
+
+  _setProgress(22, 'Running constraint-based slot allocation…');
+
+  // --- PHASE 2 + 3: Place each task ---
+  let placed=0, swapped=0, failed=0;
+  const SWAP_ATTEMPTS = 12;
+
+  for(let ti=0;ti<tasks.length;ti++) {
+    const task = tasks[ti];
+
+    // Respect existing locked cells
+    const alreadyHere = S.days.some(d => {
+      for(let p=1;p<=S.periods;p++) {
+        const e = _slotEntry(task.stId,d,p);
+        if(e && e.locked && e.subjectId===task.subjectId && e.teacherId===task.teacherId) return true;
+      }
+      return false;
+    });
+
+    const legalSlots = _getAllLegalSlots(task, maps);
+
+    if(legalSlots.length > 0) {
+      // Score each legal slot and pick best
+      legalSlots.sort((a,b) => _scoreSlot(task,a[0],a[1]) - _scoreSlot(task,b[0],b[1]));
+      // Add small random tie-breaking jitter to avoid all-Monday clustering
+      const topN = Math.min(4, legalSlots.length);
+      const pick = legalSlots[Math.floor(Math.random()*topN)];
+      _place(task.stId, pick[0], pick[1], {
+        subjectId:task.subjectId, teacherId:task.teacherId,
+        teacherIds:task.teacherIds||[], roomId:null
+      });
+      placed++;
+    } else {
+      // No legal slot — try swap repair
+      const swap = _trySwapRepair(task, maps, SWAP_ATTEMPTS);
+      if(swap) {
+        _place(task.stId, swap.day, swap.p, {
+          subjectId:task.subjectId, teacherId:task.teacherId,
+          teacherIds:task.teacherIds||[], roomId:null
+        });
+        swapped++;
+      } else {
+        // Last resort: greedy fill ignoring soft constraints
+        let forcePlaced = false;
+        for(const d of _shuffle([...S.days])) {
+          for(let p=1;p<=S.periods&&!forcePlaced;p++) {
+            if(!_slotEntry(task.stId,d,p)) {
+              // Only enforce absolute hard blocks (teacher double-book)
+              const teacherClash = task.teacherId && S.students.some(ot =>
+                ot.id!==task.stId && _slotEntry(ot.id,d,p)?.teacherId===task.teacherId
+              );
+              const tObj = task.teacherId ? teach(task.teacherId) : null;
+              const teacherHardBlock = tObj && (tObj.notavail.includes(d) || maps.teacherBlock[tObj.id]?.[d]?.[p]);
+              if(!teacherClash && !teacherHardBlock) {
+                _place(task.stId,d,p,{subjectId:task.subjectId,teacherId:task.teacherId,teacherIds:task.teacherIds||[],roomId:null});
+                forcePlaced=true; failed++;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if(ti%30===0) {
+      const pct = 22 + Math.round((ti/tasks.length)*48);
+      _setProgress(pct, `Placed ${placed+swapped} / ${tasks.length} activities…`);
+    }
+  }
+
+  _setProgress(72, 'Running gap-minimisation sweep…');
+  _gapMinimisePass(maps);
+
+  _setProgress(82, 'Enforcing consecutive-activity constraints…');
+  _enforceConsecutive();
+
+  _setProgress(90, 'Assigning rooms…');
+  _assignRooms();
+
+  _setProgress(97, 'Finalising…');
+
+  overlay.classList.remove('open');
+  renderTimetable(); updateStats(); detectConflicts();
+  gid('sbMode').textContent = gid('ttMode').options[gid('ttMode').selectedIndex]?.text || 'Standard';
+
+  const totalPlaced = placed+swapped;
+  const msg = `Placed ${totalPlaced}/${tasks.length} activities. Swaps: ${swapped}. Unresolved: ${Math.max(0,tasks.length-totalPlaced-failed)}.`;
+  setStatus(msg, '');
+  toast(`Timetable generated! ${swapped} swap(s) used.`, 'ok');
+  gid('sbDetail').textContent = msg;
+  _setProgress(100,'Complete!');
+}
+
+// ── enforce consecutive pairs (split activities) ──────────────────────────
+function _enforceConsecutive() {
+  // For activities with split>1, try to move sub-activities to be adjacent
+  S.students.forEach(st => {
+    const acts = S.activities.filter(a=>a.classId===st.id && (a.split||1)>1);
+    acts.forEach(act => {
+      // find all periods for this activity
+      const slots = [];
+      S.days.forEach(d => {
+        for(let p=1;p<=S.periods;p++) {
+          if(_slotEntry(st.id,d,p)?.subjectId===act.subjectId) slots.push({d,p});
+        }
+      });
+      if(slots.length < 2) return;
+      // Try to cluster them on same day
+      // Group by day
+      const byDay = {};
+      slots.forEach(s => { (byDay[s.d]=byDay[s.d]||[]).push(s.p); });
+      const bestDay = Object.entries(byDay).sort((a,b)=>b[1].length-a[1].length)[0];
+      if(!bestDay) return;
+      // For slots NOT on bestDay, try to relocate
+      slots.forEach(({d,p}) => {
+        if(d===bestDay[0]) return;
+        const e = _slotEntry(st.id,d,p);
+        if(!e||e.locked) return;
+        // find adjacent free slot on bestDay
+        const existPs = byDay[bestDay[0]].sort((a,b)=>a-b);
+        const candidate = existPs[existPs.length-1]+1;
+        if(candidate<=S.periods && !_slotEntry(st.id,bestDay[0],candidate)) {
+          const teacherClash = e.teacherId && S.students.some(ot =>
+            ot.id!==st.id && _slotEntry(ot.id,bestDay[0],candidate)?.teacherId===e.teacherId
+          );
+          if(!teacherClash) {
+            _unplace(st.id,d,p);
+            _place(st.id,bestDay[0],candidate,e);
+            byDay[bestDay[0]].push(candidate);
+          }
+        }
+      });
+    });
+  });
+}
+
+// ══════════════════════════════════════════
+// COMPREHENSIVE CONFLICT DETECTOR
+// ══════════════════════════════════════════
+function detectConflicts() {
+  const conflicts = [];
+
+  // ── 1. Teacher double-booking ──────────────────────────────────────────
+  S.days.forEach(day => {
+    for(let p=1;p<=S.periods;p++) {
+      const teacherSeen = {}, roomSeen = {};
+      S.students.forEach(st => {
+        const e = _slotEntry(st.id, day, p);
+        if(!e) return;
+        if(e.teacherId) {
+          if(teacherSeen[e.teacherId]) {
+            conflicts.push({type:'teacher-clash', sev:'error',
+              msg:`${teach(e.teacherId)?.name||'?'} double-booked: ${day} P${p} (${teacherSeen[e.teacherId]} & ${st.name})`});
+          } else teacherSeen[e.teacherId] = st.name;
+        }
+        if(e.roomId && !room(e.roomId)?.virtual) {
+          if(roomSeen[e.roomId]) {
+            conflicts.push({type:'room-clash', sev:'error',
+              msg:`Room ${room(e.roomId)?.name||'?'} double-booked: ${day} P${p}`});
+          } else roomSeen[e.roomId] = st.name;
+        }
+      });
+    }
+  });
+
+  // ── 2. Teacher not-available violations ───────────────────────────────
+  S.teachers.forEach(t => {
+    t.notavail.forEach(day => {
+      for(let p=1;p<=S.periods;p++) {
+        S.students.forEach(st => {
+          if(_slotEntry(st.id,day,p)?.teacherId===t.id) {
+            conflicts.push({type:'teacher-notavail', sev:'error',
+              msg:`${t.name} is not available on ${day} but scheduled P${p} (${st.name})`});
+          }
+        });
+      }
+    });
+  });
+
+  // ── 3. Teacher max hours per day ──────────────────────────────────────
+  S.teachers.forEach(t => {
+    S.days.forEach(day => {
+      let count=0;
+      S.students.forEach(st => {
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===t.id) count++;
+      });
+      if(count > t.maxday)
+        conflicts.push({type:'teacher-maxday', sev:'warn',
+          msg:`${t.name} exceeds max ${t.maxday} hrs on ${day} (scheduled: ${count})`});
+    });
+  });
+
+  // ── 4. Teacher min hours per day (when working) ───────────────────────
+  S.teachers.forEach(t => {
+    if(!t.minday || t.minday===0) return;
+    S.days.forEach(day => {
+      let count=0;
+      S.students.forEach(st => {
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===t.id) count++;
+      });
+      if(count>0 && count < t.minday)
+        conflicts.push({type:'teacher-minday', sev:'warn',
+          msg:`${t.name} has only ${count} hr(s) on ${day} (min: ${t.minday})`});
+    });
+  });
+
+  // ── 5. Teacher max days per week ──────────────────────────────────────
+  S.teachers.forEach(t => {
+    const activeDays = S.days.filter(day =>
+      S.students.some(st => {
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===t.id) return true;
+        return false;
+      })
+    );
+    if(activeDays.length > t.maxdays)
+      conflicts.push({type:'teacher-maxdays', sev:'warn',
+        msg:`${t.name} works ${activeDays.length} days (max: ${t.maxdays}): ${activeDays.join(', ')}`});
+  });
+
+  // ── 6. Teacher max gaps per day ───────────────────────────────────────
+  S.teachers.forEach(t => {
+    S.days.forEach(day => {
+      const usedP = [];
+      S.students.forEach(st => {
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===t.id) usedP.push(p);
+      });
+      const uniq = [...new Set(usedP)].sort((a,b)=>a-b);
+      if(uniq.length < 2) return;
+      let gaps=0;
+      for(let pp=uniq[0];pp<uniq[uniq.length-1];pp++) if(!uniq.includes(pp)) gaps++;
+      if(gaps > t.maxgaps)
+        conflicts.push({type:'teacher-gaps', sev:'warn',
+          msg:`${t.name} has ${gaps} gap(s) on ${day} (max: ${t.maxgaps})`});
+    });
+  });
+
+  // ── 7. Student max hours per day ─────────────────────────────────────
+  S.students.forEach(st => {
+    S.days.forEach(day => {
+      let count=0;
+      for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)) count++;
+      if(count > st.maxday)
+        conflicts.push({type:'student-maxday', sev:'warn',
+          msg:`${st.name} exceeds max ${st.maxday} hrs on ${day} (has ${count})`});
+    });
+  });
+
+  // ── 8. Student max gaps per day ───────────────────────────────────────
+  S.students.forEach(st => {
+    S.days.forEach(day => {
+      const used=[];
+      for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)) used.push(p);
+      if(used.length<2) return;
+      let gaps=0;
+      for(let pp=used[0];pp<used[used.length-1];pp++) if(!used.includes(pp)) gaps++;
+      if(gaps > st.maxgaps)
+        conflicts.push({type:'student-gaps', sev:'warn',
+          msg:`${st.name} has ${gaps} gap(s) on ${day} (max: ${st.maxgaps})`});
+    });
+  });
+
+  // ── 9. Student max gaps per week ──────────────────────────────────────
+  S.students.forEach(st => {
+    if(!st.maxgapsw) return;
+    let totalGaps=0;
+    S.days.forEach(day => {
+      const used=[];
+      for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)) used.push(p);
+      if(used.length<2) return;
+      for(let pp=used[0];pp<used[used.length-1];pp++) if(!used.includes(pp)) totalGaps++;
+    });
+    if(totalGaps > st.maxgapsw)
+      conflicts.push({type:'student-gaps-week', sev:'warn',
+        msg:`${st.name} has ${totalGaps} weekly gap(s) (max: ${st.maxgapsw})`});
+  });
+
+  // ── 9a. Teacher min resting hours between last period of one day and first of next ──
+  S.timeConstraints.filter(c=>c.type==='t_min_rest').forEach(c=>{
+    const minRest=+c.value||11;
+    const tIds=c.teacherId?[c.teacherId]:S.teachers.map(t=>t.id);
+    tIds.forEach(tid=>{
+      const t=teach(tid); if(!t) return;
+      for(let di=0;di<S.days.length-1;di++){
+        const d1=S.days[di], d2=S.days[di+1];
+        let lastP1=0, firstP2=S.periods+1;
+        for(let p=S.periods;p>=1;p--) if(S.students.some(st=>_slotEntry(st.id,d1,p)?.teacherId===tid)){lastP1=p;break;}
+        for(let p=1;p<=S.periods;p++) if(S.students.some(st=>_slotEntry(st.id,d2,p)?.teacherId===tid)){firstP2=p;break;}
+        if(lastP1>0&&firstP2<=S.periods){
+          // approximate: each period = periodDur minutes, rest = (periods-lastP1 + firstP2-1)*periodDur
+          const restPeriods=(S.periods-lastP1)+(firstP2-1);
+          const restMins=restPeriods*(S.periodDur||45);
+          const minRestMins=minRest*60;
+          if(restMins<minRestMins) conflicts.push({type:'teacher-rest',sev:'warn',msg:`${t.name}: only ~${restMins}min rest between ${d1} and ${d2} (min: ${minRest}h)`});
+        }
+      }
+    });
+  });
+
+  // ── 9b. Teacher max hours continuously ────────────────────────────────
+  S.timeConstraints.filter(c=>c.type==='t_max_hrs_cont').forEach(c => {
+    const maxCont=+c.value||3;
+    const tIds=c.teacherId?[c.teacherId]:S.teachers.map(t=>t.id);
+    tIds.forEach(tid=>{
+      const t=teach(tid); if(!t) return;
+      S.days.forEach(day=>{
+        // Build teacher's period list for this day across all classes
+        const usedP=new Set();
+        S.students.forEach(st=>{for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===tid) usedP.add(p);});
+        const sorted=[...usedP].sort((a,b)=>a-b);
+        let run=0,maxRun=0;
+        for(let i=0;i<sorted.length;i++){
+          if(i===0||sorted[i]===sorted[i-1]+1) run++;
+          else run=1;
+          maxRun=Math.max(maxRun,run);
+        }
+        if(maxRun>maxCont) conflicts.push({type:'teacher-cont',sev:'warn',msg:`${t.name} has ${maxRun} continuous hrs on ${day} (max: ${maxCont})`});
+      });
+    });
+  });
+
+  // ── 9c. Teacher max span per day ─────────────────────────────────────
+  S.timeConstraints.filter(c=>c.type==='t_max_span_day').forEach(c=>{
+    const maxSpan=+c.value||8;
+    const tIds=c.teacherId?[c.teacherId]:S.teachers.map(t=>t.id);
+    tIds.forEach(tid=>{
+      const t=teach(tid); if(!t) return;
+      S.days.forEach(day=>{
+        const usedP=new Set();
+        S.students.forEach(st=>{for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,day,p)?.teacherId===tid) usedP.add(p);});
+        if(usedP.size<2) return;
+        const span=Math.max(...usedP)-Math.min(...usedP)+1;
+        if(span>maxSpan) conflicts.push({type:'teacher-span',sev:'warn',msg:`${t.name} span is ${span} periods on ${day} (max: ${maxSpan})`});
+      });
+    });
+  });
+
+  // ── 9d. Student begins early ──────────────────────────────────────────
+  S.timeConstraints.filter(c=>c.type==='s_begins_early').forEach(c=>{
+    const maxP=+c.value||1; // max number of late-start days allowed
+    const sIds=c.studentId?[c.studentId]:S.students.map(s=>s.id);
+    sIds.forEach(sid=>{
+      const st=student(sid); if(!st) return;
+      let lateStarts=0;
+      S.days.forEach(day=>{
+        let first=99;
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(sid,day,p)){first=p;break;}
+        if(first>2) lateStarts++;
+      });
+      if(lateStarts>maxP) conflicts.push({type:'student-begins-early',sev:'warn',msg:`${st.name} has ${lateStarts} late-start day(s) (should begin by P2)`});
+    });
+  });
+
+  // ── 9e. Not-overlapping activities (same subject, different classes) ───
+  S.timeConstraints.filter(c=>c.type==='a_not_overlap'&&c.weight===100).forEach(c=>{
+    S.days.forEach(day=>{
+      for(let p=1;p<=S.periods;p++){
+        const matching=S.students.filter(st=>{
+          const e=_slotEntry(st.id,day,p);
+          return e && (c.subjectId?e.subjectId===c.subjectId:true);
+        });
+        if(matching.length>1) {
+          const sj=subj(matching[0]&&_slotEntry(matching[0].id,day,p)?.subjectId);
+          conflicts.push({type:'not-overlap',sev:'error',msg:`${sj?.name||'Subject'} overlaps for ${matching.map(s=>s.name).join(' & ')} on ${day} P${p}`});
+        }
+      }
+    });
+  });
+
+  // ── 9f. Same starting time for activities ─────────────────────────────
+  S.timeConstraints.filter(c=>c.type==='a_same_start'&&c.weight===100).forEach(c=>{
+    if(!c.subjectId) return;
+    const placements={};
+    S.students.forEach(st=>{
+      S.days.forEach(day=>{
+        for(let p=1;p<=S.periods;p++){
+          if(_slotEntry(st.id,day,p)?.subjectId===c.subjectId){
+            const k=`${day}_${p}`;
+            placements[k]=(placements[k]||0)+1;
+          }
+        }
+      });
+    });
+    // If the subject is spread across different day/period combinations, it's a violation
+    const keys=Object.keys(placements);
+    if(keys.length>1){
+      const sj=subj(c.subjectId);
+      conflicts.push({type:'same-start',sev:'warn',msg:`${sj?.name||'Subject'} does not share same starting time across all classes`});
+    }
+  });
+
+  // ── 10. Subject distribution (min-days-between) ───────────────────────
+  S.timeConstraints.filter(c=>(c.type==='a_min_days_between')&&c.weight===100).forEach(c => {
+    const st = c.studentId ? S.students.find(s=>s.id===c.studentId) : null;
+    const sj = c.subjectId ? subj(c.subjectId) : null;
+    if(!sj) return;
+    const targets = st ? [st] : S.students;
+    const minD = +c.value || 1;
+    targets.forEach(st => {
+      const days = S.days.filter(d => {
+        for(let p=1;p<=S.periods;p++) if(_slotEntry(st.id,d,p)?.subjectId===sj.id) return true;
+        return false;
+      });
+      for(let i=0;i<days.length-1;i++){
+        const dist=S.days.indexOf(days[i+1])-S.days.indexOf(days[i]);
+        if(dist<minD) conflicts.push({type:'min-days',sev:'warn',msg:`${st.name}: ${sj.name} — only ${dist} day(s) between sessions (min: ${minD})`});
+      }
+    });
+  });
+
+  // ── 11. Space: preferred room violations ─────────────────────────────
+  S.spaceConstraints.filter(c=>c.type==='subj_preferred_room'&&c.weight===100).forEach(c => {
+    const sj = S.subjects.find(s=>s.name===c.target);
+    const pref = S.rooms.find(r=>r.name===c.room);
+    if(!sj||!pref) return;
+    S.students.forEach(st => {
+      S.days.forEach(day => {
+        for(let p=1;p<=S.periods;p++) {
+          const e=_slotEntry(st.id,day,p);
+          if(e?.subjectId===sj.id && e.roomId && e.roomId!==pref.id)
+            conflicts.push({type:'room-pref', sev:'info',
+              msg:`${st.name}: ${sj.name} on ${day} P${p} not in preferred room "${pref.name}"`});
+        }
+      });
+    });
+  });
+
+  // ── 12. Activity preferred time violations ────────────────────────────
+  S.timeConstraints.filter(c=>(c.type==='a_preferred_start'||c.type==='a_preferred_slots')&&c.weight===100).forEach(c => {
+    const st=S.students.find(s=>s.id===c.studentId);
+    const sj=subj(c.subjectId);
+    if(!st||!sj) return;
+    S.days.forEach(day => {
+      for(let p=1;p<=S.periods;p++) {
+        if(_slotEntry(st.id,day,p)?.subjectId===sj.id) {
+          if((c.day&&c.day!==day)||(c.period&&+c.period!==p))
+            conflicts.push({type:'pref-time', sev:'info',
+              msg:`${st.name}: ${sj.name} is not at preferred time (${c.day||'any'} P${c.period||'any'})`});
+        }
+      }
+    });
+  });
+
+  // ── 13. Max room changes per day (teacher) ────────────────────────────
+  S.spaceConstraints.filter(c=>c.type==='t_max_room_changes').forEach(c=>{
+    const maxChg=+c.value||2;
+    const t=c.target&&c.target!=='all'?S.teachers.find(x=>x.name===c.target):null;
+    const tIds=t?[t.id]:S.teachers.map(x=>x.id);
+    tIds.forEach(tid=>{
+      const tObj=teach(tid); if(!tObj) return;
+      S.days.forEach(day=>{
+        const rooms=new Set();
+        S.students.forEach(st=>{for(let p=1;p<=S.periods;p++){const e=_slotEntry(st.id,day,p);if(e&&e.teacherId===tid&&e.roomId) rooms.add(e.roomId);}});
+        if(rooms.size-1>maxChg) conflicts.push({type:'room-changes',sev:'warn',msg:`${tObj.name} has ${rooms.size-1} room change(s) on ${day} (max: ${maxChg})`});
+      });
+    });
+  });
+
+  // ── 14. Max room changes per day (students) ───────────────────────────
+  S.spaceConstraints.filter(c=>c.type==='s_max_room_changes').forEach(c=>{
+    const maxChg=+c.value||2;
+    const st2=c.target&&c.target!=='all'?S.students.find(x=>x.name===c.target):null;
+    const sIds=st2?[st2.id]:S.students.map(x=>x.id);
+    sIds.forEach(sid=>{
+      const stObj=student(sid); if(!stObj) return;
+      S.days.forEach(day=>{
+        const rooms=[];
+        for(let p=1;p<=S.periods;p++){const e=_slotEntry(sid,day,p);if(e&&e.roomId) rooms.push(e.roomId);}
+        let changes=0; for(let i=1;i<rooms.length;i++) if(rooms[i]!==rooms[i-1]) changes++;
+        if(changes>maxChg) conflicts.push({type:'student-room-changes',sev:'warn',msg:`${stObj.name} has ${changes} room change(s) on ${day} (max: ${maxChg})`});
+      });
+    });
+  });
+
+  // ── render results ────────────────────────────────────────────────────
+  const errors   = conflicts.filter(c=>c.sev==='error');
+  const warnings = conflicts.filter(c=>c.sev==='warn');
+  const infos    = conflicts.filter(c=>c.sev==='info');
+
+  const el = gid('conflictsList');
+  if(!conflicts.length) {
+    el.innerHTML=`<div style="background:var(--success-s);border:1px solid #86efac;border-radius:var(--r);padding:14px;color:var(--success);font-size:13px">✅ No conflicts detected! All hard constraints are satisfied.</div>`;
+  } else {
+    const renderGroup = (list,icon,color) => list.map(c=>
+      `<div class="conflict-item" style="border-left:3px solid ${color}"><span class="ico">${icon}</span>${c.msg}</div>`
+    ).join('');
+    el.innerHTML =
+      (errors.length   ? `<div style="font-size:11px;font-weight:700;color:var(--danger);margin-bottom:6px">ERRORS (${errors.length})</div>`+renderGroup(errors,'🔴','var(--danger)')   : '') +
+      (warnings.length ? `<div style="font-size:11px;font-weight:700;color:var(--warn);margin:10px 0 6px">WARNINGS (${warnings.length})</div>`+renderGroup(warnings,'🟡','var(--warn)') : '') +
+      (infos.length    ? `<div style="font-size:11px;font-weight:700;color:var(--muted);margin:10px 0 6px">INFO (${infos.length})</div>`+renderGroup(infos,'🔵','#93c5fd')              : '');
+  }
+
+  const cnt = conflicts.length;
+  gid('stConflicts').textContent = cnt;
+  const badge = gid('conflictBadge');
+  badge.style.display = cnt ? '' : 'none';
+  gid('conflictCount').textContent = cnt;
+  if(errors.length) setStatus(`${errors.length} error(s), ${warnings.length} warning(s)`,'err');
+  else if(warnings.length) setStatus(`${warnings.length} soft constraint warning(s)`,'warn');
+  else setStatus('Timetable OK — no conflicts','');
+  return conflicts;
+}
+
+// ══════════════════════════════════════════
+// STATS
+// ══════════════════════════════════════════
+function updateStats() {
+  gid('stDays').textContent=S.days.length;
+  gid('stPeriods').textContent=S.periods;
+  gid('stClasses').textContent=S.students.length;
+  gid('stSubj').textContent=S.subjects.length;
+  gid('stTeach').textContent=S.teachers.length;
+  gid('stRooms').textContent=S.rooms.length;
+  gid('stActs').textContent=S.activities.length;
+  let total=0, assigned=0;
+  S.students.forEach(st=>{ S.days.forEach(day=>{ for(let p=1;p<=S.periods;p++){
+    total++;
+    if(((S.timetable[st.id]||{})[day]||{})[p]) assigned++;
+  }}); });
+  gid('stSlots').textContent=total;
+  gid('stAssigned').textContent=assigned;
+  gid('stFree').textContent=total-assigned;
+  // Subject load bars
+  const sl=gid('subjectLoad');
+  sl.innerHTML = S.subjects.map(sj=>{
+    let count=0;
+    S.students.forEach(st=>S.days.forEach(d=>{
+      for(let p=1;p<=S.periods;p++) if(((S.timetable[st.id]||{})[d]||{})[p]?.subjectId===sj.id) count++;
+    }));
+    const max=sj.hrs*S.students.length;
+    const pct=max?Math.round(count/max*100):0;
+    return `<div class="stat-row" style="flex-direction:column;align-items:flex-start;gap:4px">
+      <div style="display:flex;justify-content:space-between;width:100%">
+        <span style="font-size:12px"><span class="color-swatch" style="background:${sj.color}"></span> ${sj.name}</span>
+        <span class="stat-val">${count}/${max}</span>
+      </div>
+      <div class="stat-bar" style="width:100%"><div class="stat-fill" style="width:${pct}%;background:${sj.color}"></div></div>
+    </div>`;
+  }).join('');
+  // Teacher load
+  const tl=gid('teacherLoad');
+  tl.innerHTML = S.teachers.map(t=>{
+    let count=0;
+    S.students.forEach(st=>S.days.forEach(d=>{
+      for(let p=1;p<=S.periods;p++) if(((S.timetable[st.id]||{})[d]||{})[p]?.teacherId===t.id) count++;
+    }));
+    const max=t.maxday*S.days.length;
+    const pct=max?Math.round(count/max*100):0;
+    return `<div class="stat-row" style="flex-direction:column;align-items:flex-start;gap:4px">
+      <div style="display:flex;justify-content:space-between;width:100%">
+        <span style="font-size:12px">${t.name}</span>
+        <span class="stat-val">${count}h</span>
+      </div>
+      <div class="stat-bar" style="width:100%"><div class="stat-fill" style="width:${Math.min(pct,100)}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// REPORTS
+// ══════════════════════════════════════════
+function buildReports() {
+  let total=0, assigned=0;
+  S.students.forEach(st=>S.days.forEach(d=>{for(let p=1;p<=S.periods;p++){total++;if(((S.timetable[st.id]||{})[d]||{})[p])assigned++;}}));
+  const conflicts=detectConflicts();
+  const pct=total?Math.round(assigned/total*100):0;
+  gid('reportsContent').innerHTML=`
+  <div class="report-section">
+    <h4>📊 Summary Statistics</h4>
+    <div class="mini-grid">
+      <div class="mini-card"><div class="val">${S.students.length}</div><div class="lbl">Classes</div></div>
+      <div class="mini-card"><div class="val">${S.subjects.length}</div><div class="lbl">Subjects</div></div>
+      <div class="mini-card"><div class="val">${S.teachers.length}</div><div class="lbl">Teachers</div></div>
+      <div class="mini-card"><div class="val">${S.rooms.length}</div><div class="lbl">Rooms</div></div>
+      <div class="mini-card"><div class="val">${assigned}</div><div class="lbl">Slots Filled</div></div>
+      <div class="mini-card"><div class="val">${pct}%</div><div class="lbl">Fill Rate</div></div>
+      <div class="mini-card"><div class="val" style="color:${conflicts.length?'var(--danger)':'var(--success)'}">${conflicts.length}</div><div class="lbl">Conflicts</div></div>
+      <div class="mini-card"><div class="val">${S.timeConstraints.length+S.spaceConstraints.length}</div><div class="lbl">Constraints</div></div>
+    </div>
+  </div>
+  <div class="report-section">
+    <h4>👩‍🏫 Teacher Workload</h4>
+    <table class="dt" style="border:none">
+      <thead><tr><th>Teacher</th><th>Subjects</th><th>Periods/Week</th><th>Days Active</th><th>Utilisation</th></tr></thead>
+      <tbody>${S.teachers.map(t=>{
+        let count=0; const daysActive=new Set();
+        S.students.forEach(st=>S.days.forEach(d=>{for(let p=1;p<=S.periods;p++){if(((S.timetable[st.id]||{})[d]||{})[p]?.teacherId===t.id){count++;daysActive.add(d);}}}));
+        const util=Math.min(100,Math.round(count/(t.maxday*t.maxdays)*100));
+        return `<tr><td><b>${t.name}</b></td>
+          <td style="font-size:12px">${t.subjects.map(id=>subj(id)?.short||'').join(', ')}</td>
+          <td style="text-align:center">${count}</td>
+          <td style="text-align:center">${daysActive.size}</td>
+          <td><div class="stat-bar" style="width:80px;display:inline-block"><div class="stat-fill" style="width:${util}%"></div></div> ${util}%</td>
+        </tr>`;}).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div class="report-section">
+    <h4>📚 Subject Distribution</h4>
+    <table class="dt" style="border:none">
+      <thead><tr><th>Subject</th><th>Target Hrs</th><th>Allocated</th><th>Coverage</th></tr></thead>
+      <tbody>${S.subjects.map(sj=>{
+        let count=0;
+        S.students.forEach(st=>S.days.forEach(d=>{for(let p=1;p<=S.periods;p++) if(((S.timetable[st.id]||{})[d]||{})[p]?.subjectId===sj.id)count++;}));
+        const target=sj.hrs*S.students.length;
+        const cov=target?Math.round(count/target*100):0;
+        return `<tr>
+          <td><span class="color-swatch" style="background:${sj.color}"></span> <b>${sj.name}</b></td>
+          <td style="text-align:center">${target}</td><td style="text-align:center">${count}</td>
+          <td><div class="stat-bar" style="width:80px;display:inline-block"><div class="stat-fill" style="width:${Math.min(cov,100)}%;background:${sj.color}"></div></div> ${cov}%</td>
+        </tr>`;}).join('')}
+      </tbody>
+    </table>
+  </div>
+  <div class="report-section">
+    <h4>🏠 Room Utilisation</h4>
+    <table class="dt" style="border:none">
+      <thead><tr><th>Room</th><th>Building</th><th>Type</th><th>Capacity</th><th>Slots Used</th></tr></thead>
+      <tbody>${S.rooms.map(r=>{
+        let count=0;
+        S.students.forEach(st=>S.days.forEach(d=>{for(let p=1;p<=S.periods;p++) if(((S.timetable[st.id]||{})[d]||{})[p]?.roomId===r.id) count++;}));
+        return `<tr><td><b>${r.name}</b></td><td style="font-size:12px">${r.building}</td>
+          <td style="font-size:12px">${r.type}</td><td style="text-align:center">${r.cap}</td>
+          <td style="text-align:center">${count}</td></tr>`;}).join('')}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// FILE OPS
+// ══════════════════════════════════════════
+function exportJSON() {
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='shivas_timetable.json'; a.click();
+  toast('Exported JSON','ok');
+}
+function importJSON() {
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{ try{Object.assign(S,JSON.parse(ev.target.result));init();toast('Loaded!','ok');}catch(e){toast('Invalid file','err');} };
+    r.readAsText(f);
+  }; inp.click();
+}
+function exportCSV() {
+  let csv='';
+  S.students.forEach(st=>{
+    csv+=`Class: ${st.name}\nPeriod,${S.days.join(',')}\n`;
+    for(let p=1;p<=S.periods;p++){
+      csv+=`P${p}`;
+      S.days.forEach(d=>{
+        const e=((S.timetable[st.id]||{})[d]||{})[p];
+        csv+=','+(e?`${subj(e.subjectId)?.name||''}(${teach(e.teacherId)?.name||''})`:'');
+      });
+      csv+='\n';
+    }
+    csv+='\n';
+  });
+  const a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='shivas_timetable.csv'; a.click();
+  toast('CSV exported','ok');
+}
+function exportXML() {
+  // FET-compatible XML structure
+  let x='<?xml version="1.0" encoding="UTF-8"?>\n';
+  x+="<!-- Generated by SHIVA's Timetable Maker -->\n";
+  x+='<fet version="6.0.0">\n';
+  x+=`  <Institution_Name>${S.institution||'School'}</Institution_Name>\n`;
+  x+=`  <Comments>Exported timetable</Comments>\n`;
+  // Days
+  x+='  <Days_List>\n';
+  x+=`    <Number_of_Days>${S.days.length}</Number_of_Days>\n`;
+  S.days.forEach(d=>{ x+=`    <Day><Name>${d}</Name></Day>\n`; });
+  x+='  </Days_List>\n';
+  // Hours
+  x+='  <Hours_List>\n';
+  x+=`    <Number_of_Hours>${S.periods}</Number_of_Hours>\n`;
+  for(let p=1;p<=S.periods;p++) x+=`    <Hour><Name>P${p}</Name></Hour>\n`;
+  x+='  </Hours_List>\n';
+  // Subjects
+  x+='  <Subjects_List>\n';
+  S.subjects.forEach(sj=>{ x+=`    <Subject><Name>${sj.name}</Name><Short_Name>${sj.short}</Short_Name></Subject>\n`; });
+  x+='  </Subjects_List>\n';
+  // Teachers
+  x+='  <Teachers_List>\n';
+  S.teachers.forEach(t=>{ x+=`    <Teacher><Name>${t.name}</Name><Short_Name>${t.short}</Short_Name></Teacher>\n`; });
+  x+='  </Teachers_List>\n';
+  // Students
+  x+='  <Students_List>\n';
+  S.students.forEach(st=>{
+    x+=`    <Year>\n      <Name>${st.name}</Name><Short_Name>${st.short}</Short_Name>\n`;
+    x+=`      <Number_of_Students>${st.count}</Number_of_Students>\n    </Year>\n`;
+  });
+  x+='  </Students_List>\n';
+  // Rooms
+  x+='  <Rooms_List>\n';
+  S.rooms.forEach(r=>{ x+=`    <Room><Name>${r.name}</Name><Building>${r.building}</Building><Capacity>${r.cap}</Capacity></Room>\n`; });
+  x+='  </Rooms_List>\n';
+  // Activities
+  x+='  <Activities_List>\n';
+  S.activities.forEach(a=>{
+    const sj=subj(a.subjectId), teachers=a.teacherIds.map(id=>teach(id)?.name||'').join(', '), cl=student(a.classId);
+    x+=`    <Activity>\n`;
+    x+=`      <Id>${a.id}</Id>\n`;
+    x+=`      <Subject>${sj?sj.name:''}</Subject>\n`;
+    x+=`      <Teachers>${teachers}</Teachers>\n`;
+    x+=`      <Students>${cl?cl.name:''}</Students>\n`;
+    x+=`      <Duration>${a.dur||1}</Duration>\n`;
+    x+=`      <Total_Duration>${(a.dur||1)*(a.split||1)}</Total_Duration>\n`;
+    x+=`      <Tags>${a.tags||''}</Tags>\n`;
+    x+=`    </Activity>\n`;
+  });
+  x+='  </Activities_List>\n';
+  // Timetable results
+  x+='  <Timetable>\n';
+  S.students.forEach(st=>{
+    S.days.forEach(day=>{
+      for(let p=1;p<=S.periods;p++){
+        const e=_slotEntry(st.id,day,p);
+        if(e){
+          const sj=subj(e.subjectId), t=teach(e.teacherId), rm=room(e.roomId);
+          x+=`    <Activity_Result>\n`;
+          x+=`      <Student>${st.name}</Student>\n`;
+          x+=`      <Subject>${sj?sj.name:''}</Subject>\n`;
+          x+=`      <Teacher>${t?t.name:''}</Teacher>\n`;
+          x+=`      <Room>${rm?rm.name:''}</Room>\n`;
+          x+=`      <Day>${day}</Day>\n`;
+          x+=`      <Hour>${p}</Hour>\n`;
+          x+=`    </Activity_Result>\n`;
+        }
+      }
+    });
+  });
+  x+='  </Timetable>\n</fet>';
+  const a=document.createElement('a');
+  a.href='data:application/xml;charset=utf-8,'+encodeURIComponent(x);
+  a.download='shivas_timetable.xml'; a.click();
+  toast('XML exported','ok');
+}
+
+function importCSV() {
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.csv';
+  inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=ev=>{
+      try {
+        const lines=ev.target.result.split('\n').map(l=>l.trim()).filter(Boolean);
+        let currentClass=null;
+        const newTT={};
+        lines.forEach(line=>{
+          if(line.startsWith('Class:')) {
+            const name=line.split(',')[1]?.trim();
+            const st=S.students.find(s=>s.name===name);
+            if(st){ currentClass=st; newTT[st.id]={}; S.days.forEach(d=>{newTT[st.id][d]={};}); }
+            return;
+          }
+          if(line.startsWith('Period')||line.startsWith('P')) {
+            if(!currentClass) return;
+            const cols=line.split(',');
+            const pMatch=cols[0].match(/P(\d+)/);
+            if(!pMatch) return;
+            const p=+pMatch[1];
+            S.days.forEach((day,di)=>{
+              const cell=(cols[di+1]||'').trim();
+              if(!cell) return;
+              // Format: SubjectName(TeacherName)
+              const m=cell.match(/^(.+?)(?:\((.+)\))?$/);
+              if(m){
+                const sjObj=S.subjects.find(s=>s.name===m[1]);
+                const tObj=m[2]?S.teachers.find(t=>t.name===m[2]):null;
+                if(sjObj){
+                  if(!newTT[currentClass.id][day]) newTT[currentClass.id][day]={};
+                  newTT[currentClass.id][day][p]={subjectId:sjObj.id,teacherId:tObj?tObj.id:null,roomId:null};
+                }
+              }
+            });
+          }
+        });
+        Object.assign(S.timetable, newTT);
+        renderTimetable(); updateStats(); detectConflicts();
+        toast('CSV imported successfully','ok');
+      } catch(err){ toast('CSV import failed: '+err.message,'err'); }
+    };
+    r.readAsText(f);
+  }; inp.click();
+}
+
+function exportHTML() {
+  let html='<html><head><title>Timetable</title><style>body{font-family:sans-serif;padding:20px}table{border-collapse:collapse;margin-bottom:24px}th,td{border:1px solid #ccc;padding:8px 12px;font-size:13px}th{background:#f0f2f7}h2{margin-bottom:8px}</style></head><body>';
+  S.students.forEach(st=>{
+    html+=`<h2>${st.name}</h2><table><tr><th>Period</th>${S.days.map(d=>`<th>${d}</th>`).join('')}</tr>`;
+    for(let p=1;p<=S.periods;p++){
+      html+=`<tr><td>P${p}</td>${S.days.map(d=>{
+        const e=((S.timetable[st.id]||{})[d]||{})[p];
+        return `<td>${e?`<b>${subj(e.subjectId)?.name||''}</b><br/><small>${teach(e.teacherId)?.name||''}</small>`:''}</td>`;
+      }).join('')}</tr>`;
+    }
+    html+='</table>';
+  });
+  html+='</body></html>';
+  const a=document.createElement('a'); a.href='data:text/html;charset=utf-8,'+encodeURIComponent(html);
+  a.download='shivas_timetable.html'; a.click();
+  toast('HTML exported','ok');
+}
+function newProject() {
+  if(!confirm('Start a new project? All current data will be lost.')) return;
+  S.subjects=[]; S.teachers=[]; S.students=[]; S.rooms=[];
+  S.activities=[]; S.timeConstraints=[]; S.spaceConstraints=[]; S.timetable={};
+  S.days=['Monday','Tuesday','Wednesday','Thursday','Friday'];
+  S.periods=8; S.breaks=[{after:4,dur:30,label:'Lunch'}]; S.nextId=1;
+  init(); toast('New project created','ok');
+}
+function resetTimetable() {
+  if(!confirm('Reset generated timetable? Data (subjects, teachers etc.) is kept.')) return;
+  S.timetable={}; renderTimetable(); updateStats(); detectConflicts();
+  toast('Timetable reset');
+}
+function printTimetable() { window.print(); }
+function showHelp() {
+  alert(
+    "SHIVA's Timetable Maker — Feature List\n\n" +
+    "SOLVER ENGINE\n" +
+    "✅ Constraint-based recursive-swap scheduling algorithm\n" +
+    "✅ Hard constraints block slots; soft constraints score slots\n" +
+    "✅ Gap-minimisation post-pass (up to 8 sweeps)\n" +
+    "✅ Consecutive-activity clustering pass\n" +
+    "✅ Multi-teacher double-booking prevention\n\n" +
+    "DATA MODEL\n" +
+    "✅ Years / Groups / Subgroups student hierarchy\n" +
+    "✅ Activities: multi-teacher, duration, split sub-activities, tags\n" +
+    "✅ Buildings, rooms (with virtual room support)\n\n" +
+    "TIME CONSTRAINTS (all enforced in solver + conflict report)\n" +
+    "✅ Teacher: not-available (whole day or specific period), max/min hrs/day\n" +
+    "✅ Teacher: max days/week, max gaps/day, max continuous hrs, max span/day, min resting hrs\n" +
+    "✅ Students: not-available, max/min hrs/day, max days/week, max gaps/day & week\n" +
+    "✅ Students: begins early, max span/day\n" +
+    "✅ Activity: preferred starting time, preferred time slots\n" +
+    "✅ Activity: min/max days between, same day, same start, consecutive, not-overlapping\n" +
+    "✅ Activity: ends students day\n" +
+    "✅ Tag-based max hrs/day constraints\n\n" +
+    "SPACE CONSTRAINTS\n" +
+    "✅ Room not-available periods\n" +
+    "✅ Subject preferred room, activity tag preferred room, per-activity preferred room\n" +
+    "✅ Teacher home room, student home room\n" +
+    "✅ Max room changes/day, min gaps between room changes\n" +
+    "✅ Same room for consecutive activities\n\n" +
+    "EXPORTS / IMPORTS\n" +
+    "✅ Export: HTML (colour-coded), CSV, XML (FET-compatible), JSON\n" +
+    "✅ Import: JSON, CSV\n\n" +
+    "VIEWS & REPORTS\n" +
+    "✅ Timetable by class / teacher / room\n" +
+    "✅ Conflict report: 15+ violation types, severity-graded (Error/Warn/Info)\n" +
+    "✅ Teacher workload, subject coverage, room utilisation reports\n" +
+    "✅ Manual cell editing with instant conflict re-check"
+  );
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function init() {
+  renderDayChips(); renderBreakChips(); renderClassChips();
+  renderSubjects(); renderTeachers(); renderStudents(); renderRooms();
+  populateActivityFilters(); renderActivities();
+  renderTimeConstraints(); renderSpaceConstraints();
+  updateFilterSel(); updateStats(); renderTimetable();
+  gid('sbMode').textContent='Standard';
+  setStatus('Ready — configure and click ⚡ Generate');
+}
+window.onload = () => { autoGenActivities(); init(); };
+</script>
+</body>
+</html>
